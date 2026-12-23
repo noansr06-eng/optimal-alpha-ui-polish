@@ -15,6 +15,8 @@ A mobile workout tracker and AI strength coach. Plain HTML, CSS and JavaScript, 
 
 The app is hosted as a claude.ai artifact, which provides the account storage and the coach. Pushing here does not update the hosted app.
 
+For a full account of the Stage 3 changes, see [docs/STAGE-3-REVIEW-BRIEF.md](docs/STAGE-3-REVIEW-BRIEF.md).
+
 ## Run it
 
 There is nothing to install or build. Open `index.html` in a browser, or serve the folder:
