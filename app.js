@@ -70,12 +70,21 @@ function reconcile(){
   return msg;
 }
 const nAlt=w=>w.items.reduce((a,i)=>a+i.sets.filter(s=>s.alt).length,0);
+const nDone=a=>a.items.reduce((k,i)=>k+i.sets.filter(s=>s.done).length,0); // ticked off, also when a number needs fixing
 const nLogged=a=>build(a).items.reduce((k,i)=>k+i.sets.length,0);
 const elseCard=()=>elsewhere().map(({k,v})=>`<div class="else"><div><b>${esc(v.name)} is open on another device</b><span class="mute">${plural(nLogged(v),'logged set')}, started ${lago(v.start)}. It stays safe there.</span></div><button class="btn alt" data-a="take" data-v="${esc(k)}">Continue here</button></div>`).join('');
 function put(id,v){Store.put(id,v);cache=null;saveNote()}
 // Tells the lifter whether the workout is really being kept.
-const saveText=()=>Store.localOK===false&&(Store.status!=='synced'||!Store.ready)?'Not saving, keep this page open':'Saved';
-function saveNote(){const e=$('#sv');if(e){e.textContent=saveText();e.className=saveText()==='Saved'?'':'danger'}}
+const SYNC={
+  synced:['Synced','Everything is in your Claude account.'],
+  syncing:['Syncing…','Saved on this device. Copying it to your Claude account now.'],
+  local:['Saved on device','Your training is saved on this device only. Open OPTIMAL inside Claude, signed in, to keep a copy in your account.'],
+  offline:['Waiting to sync','Saved on this device. It copies to your Claude account by itself once you are back online.'],
+  failed:['Sync failed','Saved on this device, but your Claude account could not be reached. It tries again by itself.'],
+  unsaved:['Not saving','This device is not keeping data and your account doesn’t have the latest changes. Keep this page open until it says Synced.']};
+const syncIn=()=>`<i></i>${SYNC[Store.phase()][0]}`;
+const syncPill=(id='')=>`<button ${id?`id="${id}"`:''} class="sync ${Store.phase()}" data-a="sync" data-sync aria-label="Saving: ${SYNC[Store.phase()][0]}">${syncIn()}</button>`;
+function saveNote(){const p=Store.phase();for(const e of document.querySelectorAll('[data-sync]')){e.className='sync '+p;e.innerHTML=syncIn();e.setAttribute('aria-label','Saving: '+SYNC[p][0])}}
 const p2=n=>String(n).padStart(2,'0');
 const fmtT=s=>{s=Math.max(0,Math.ceil(s));return s>=3600?`${Math.floor(s/3600)}:${p2(Math.floor(s%3600/60))}:${p2(s%60)}`:`${Math.floor(s/60)}:${p2(s%60)}`};
 const mins=s=>s>=3600?`${Math.floor(s/3600)} h ${Math.round(s%3600/60)} min`:`${Math.max(1,Math.round(s/60))} min`;
@@ -150,7 +159,7 @@ function week(ws){
 function home(){
   const p=profile(),s=curSplit(),d=nextDay(),v=varOf(d),ws=all(),a=active()?.items.length?active():null,h=new Date().getHours(),its=v.items,cutAt=its.length>6?5:its.length,shown=ui.full?its:its.slice(0,cutAt);
   const hi=(h<12?'Good morning':h<18?'Good afternoon':'Good evening')+(p.name?', '+esc(p.name):'');
-  return`<header class="top"><div class="logo"><svg width="24" height="24" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="8" fill="none" stroke="currentColor" stroke-width="5.500"/></svg>OPTIMAL</div><button class="ic" data-a="settings" aria-label="Profile and settings">${ico.gear}</button></header>
+  return`<header class="top"><div class="logo"><svg width="24" height="24" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="8" fill="none" stroke="currentColor" stroke-width="5.500"/></svg>OPTIMAL</div><span class="grow"></span>${syncPill()}<button class="ic" data-a="settings" aria-label="Profile and settings">${ico.gear}</button></header>
   <section class="hero"><div class="row sp"><p class="mute">${hi}</p><button class="link" data-a="splits">${esc(s.name)} ${ico.next}</button></div>
   ${barbell(s,d)}</section>
   ${!a&&elsewhere().length?`<section class="sec gap8">${elseCard()}</section>`:''}
@@ -180,7 +189,9 @@ function blockHist(it,a=active()){
   for(let n=block;n>=0;n--){const h=sessions(all(),it.ex,{before:a.start,not:a.id,block:n});if(h.length&&(n===0||!h[0].demo))return{h,n,block}}
   return{h:[],n:block,block};
 }
-const num=v=>{const n=parseFloat(String(v).replace(',','.'));return Number.isFinite(n)&&n>=0?n:null};
+const num=(v,f='w')=>readEntry(v,f,a_unit()).n;
+// Why a box can't be used as it is, or ''. Numbers confirmed earlier (old workouts, say) are never refused.
+const entryErr=(s,f)=>s.ok&&s.ok===s.w+'x'+s.r?'':readEntry(s[f],f,a_unit()).why||'';
 // Grey numbers shown in empty boxes: last session's set, or this session's weight if it was changed.
 function ghost(it,si){
   const h=blockHist(it).h[0]?.sets||[],s=it.sets[si],pick=t=>h.filter(x=>t?x.t==='warm':isWork(x));
@@ -194,7 +205,9 @@ const left0=it=>it.sets.some(s=>!s.done);
 const openX=a=>ui.x!=null&&(ui.x<0||a.items[ui.x])?ui.x:a.edit?0:a.items.findIndex(left0);
 const openS=it=>ui.s!=null&&it.sets[ui.s]?ui.s:it.sets.findIndex(s=>!s.done);
 const follow=()=>{ui.x=ui.s=null;ui.opts=false};
-const logged=s=>s.done&&num(s.r)>0;
+const logged=s=>s.done&&(num(s.r,'r')??(entryErr(s,'r')?0:Number(s.r)))>0;
+// The numbers of a logged set as they will be saved.
+const shownSet=s=>({w:num(s.w)??(entryErr(s,'w')?0:Number(s.w)||0),r:num(s.r,'r')??(entryErr(s,'r')?0:Number(s.r)||0)});
 const setLab=(it,i)=>({warm:'W',work:it.sets.slice(0,i+1).filter(isWork).length,drop:'D',rp:'RP'})[it.sets[i].t];
 const rirTxt=s=>s.fail?'Fail':s.rir==null?'':s.rir===4?'4+':String(s.rir);
 const clockTxt=a=>a.edit?'Editing '+lago(a.start):Date.now()-a.start>6*36e5?'Started '+lago(a.start):fmtT((Date.now()-a.start)/1000);
@@ -203,14 +216,14 @@ const stepOf=w=>a_unit()==='kg'?(w<15?1:2.5):w<30?2.5:5;
 function workout(){
   const a=active();if(!a)return idle();
   const W=a.items.flatMap(i=>i.sets.filter(isWork)),n=W.filter(s=>s.done).length,X=openX(a),all0=W.length&&!a.items.some(left0);
-  return`<header class="whead"><div class="grow"><h2>${esc(a.name)}</h2><p class="mute num"><span id="clock">${clockTxt(a)}</span>${W.length?`<span>${n} of ${plural(W.length,'set')}</span>`:''}<span id="sv" class="${saveText()==='Saved'?'':'danger'}">${saveText()}</span></p></div><button class="btn ${all0?'':'alt'}" data-a="finish">${a.edit?'Save':'Finish'}</button><div class="prog"><i style="width:${W.length?n/W.length*100:0}%"></i></div></header>
+  return`<header class="whead"><div class="grow"><h2>${esc(a.name)}</h2><p class="mute num"><span id="clock">${clockTxt(a)}</span>${W.length?`<span>${n} of ${plural(W.length,'set')}</span>`:''}</p></div>${syncPill('sv')}<button class="btn ${all0?'':'alt'}" data-a="finish">${a.edit?'Save':'Finish'}</button><div class="prog"><i style="width:${W.length?n/W.length*100:0}%"></i></div></header>
   ${movedTo(a)?`<div class="pad" style="padding-bottom:0"><div class="else"><div><b>This was continued on another device</b><span class="mute">This device has entries that never reached it. Keep going here and both copies become one workout when you finish.</span></div><div class="row"><button class="btn alt" data-a="dropCopy">Drop this copy</button><button class="btn" data-a="keepCopy">Keep going here</button></div></div></div>`:''}
   ${a.items.map((it,x)=>exBlock(it,x,x===X)).join('')||`<div class="pad gap8" style="padding-bottom:0"><h1>Nothing here yet</h1><p class="mute">Add your first exercise, or start ${esc(nextDay().name)} from your split instead.</p></div>`}
   <div class="pad gap8">${all0&&!a.edit?'<button class="btn" data-a="finish">Finish workout</button>':''}<button class="btn ${a.items.length?'alt':''}" data-a="pick" data-v="active">${ico.plus} Add exercise</button>${a.items.length?'':`<button class="btn alt" data-a="startNext">Start ${esc(nextDay().name)}</button>`}<button class="link danger" style="justify-content:center" data-a="discard">${a.edit?'Cancel editing':'Discard workout'}</button></div>`;
 }
 function exBlock(it,x,op){
   const e=EX(it.ex),B=blockHist(it),h=B.h,rec=records(hist(it.ex)),done=it.sets.filter(s=>s.done),wk=it.sets.filter(isWork),wd=wk.filter(s=>s.done),full=wk.length&&!left0(it);
-  const sub=done.length?`${wd.length} of ${plural(wk.length,'set')} done${wd.length?', '+wd.map(s=>setTxt({w:num(s.w)??0,r:num(s.r)??0},it.ex)).join(', '):''}`:`${dose(it.t)} at ${it.t.rir} RIR`;
+  const sub=done.length?`${wd.length} of ${plural(wk.length,'set')} done${wd.length?', '+wd.map(s=>setTxt(shownSet(s),it.ex)).join(', '):''}`:`${dose(it.t)} at ${it.t.rir} RIR`;
   const head=`<div class="exh"><button class="exname" data-a="toggleEx" data-x="${x}" aria-expanded="${op}"><span class="dot ${full?'full':''}">${full?ico.ck:''}</span><span class="grow"><b>${esc(e.name)}</b><span class="mute num">${sub}</span></span></button><button class="ic" data-a="exMenu" data-x="${x}" aria-label="More for ${esc(e.name)}">${ico.more}</button></div>`;
   if(!op)return`<section class="ex" data-x="${x}">${head}</section>`;
   const S=openS(it);let grp='';
@@ -218,17 +231,18 @@ function exBlock(it,x,op){
   <p class="tip">${h.length&&B.n!==B.block?'First time doing this exercise again later in a workout. The numbers shown are from your earlier block.':esc(suggest(h,it.t,a_unit(),e.equip))}</p>
   ${it.sets.map((s,i)=>{const g=ghost(it,i),k=x+'-'+i,ty=s.t==='warm'?'Warm-up':'Working sets',lab=setLab(it,i),hd=ty===grp?'':`<div class="grp"><b>${grp=ty}</b>${i===0?`<span>${h[0]?(h[0].demo?'Sample':ago(h[0].date)):'Last'}</span><span>RIR</span>`:''}</div>`;
     if(i===S)return hd+focus(it,x,i,g,lab);
-    const pr=logged(s)&&setPR(rec,{t:s.t,w:num(s.w)??0,r:num(s.r)},isBW(it.ex));
+    const pr=logged(s)&&setPR(rec,{t:s.t,...shownSet(s)},isBW(it.ex));
     return`${hd}<div class="set ${s.t} ${s.done?'done':''}"><button class="setrow num" data-a="focus" data-x="${x}" data-s="${i}" aria-label="Open set ${lab}"><span class="badge">${lab}</span><span id="v${k}" class="now">${nowTxt(it,i,g)}</span>${pr?`<span class="pr" title="${pr}">PR</span>`:''}<span class="prev">${g.prev?setTxt(g.prev,it.ex):'–'}</span><span class="rr">${rirTxt(s)||'–'}</span></button><button class="ck" data-a="tick" data-x="${x}" data-s="${i}" aria-label="${s.done?`Set ${lab} done, undo`:`Mark set ${lab} done`}" aria-pressed="${s.done}">${ico.ck}</button></div>`}).join('')}
   <div class="exft"><button data-a="addWarm" data-x="${x}">+ Warm-up</button><button data-a="addSet" data-x="${x}">+ Set</button><button data-a="swap" data-x="${x}">Swap</button><button data-a="restGo" data-x="${x}">Rest ${fmtT(it.t.rest)}</button></div></section>`;
 }
-const nowTxt=(it,i,g=ghost(it,i))=>{const s=it.sets[i],w=num(s.w)??g.w,r=num(s.r)??g.r;return w==null?`${r??'–'} reps`:setTxt({w,r:r??'–'},it.ex)};
+const nowTxt=(it,i,g=ghost(it,i))=>{const s=it.sets[i];if(s.done)return entryErr(s,'w')||entryErr(s,'r')?'Needs a fix':setTxt(shownSet(s),it.ex);const w=num(s.w)??g.w,r=num(s.r,'r')??g.r;return w==null?`${r??'–'} reps`:setTxt({w,r:r??'–'},it.ex)};
 // The set being worked on: large controls, everything needed to log it in one place.
 function focus(it,x,i,g,lab){
   const s=it.sets[i],k=x+'-'+i,D=`data-x="${x}" data-s="${i}"`,warm=s.t==='warm',nw=it.sets.filter(isWork).length;
-  const inp=(f,l,mode,ph)=>`<div class="big2"><label for="${f+k}">${l}</label><div><button data-a="bump" data-f="${f}" data-v="-1" ${D} aria-label="Less: ${l}">−</button><input id="${f+k}" data-i="${f}" ${D} inputmode="${mode}" autocomplete="off" enterkeyhint="${f==='w'?'next':'done'}" value="${esc(s[f])}" placeholder="${ph}"><button data-a="bump" data-f="${f}" data-v="1" ${D} aria-label="More: ${l}">+</button></div></div>`;
+  const inp=(f,l,mode,ph)=>`<div class="big2"><label for="${f+k}">${l}</label><div><button data-a="bump" data-f="${f}" data-v="-1" ${D} aria-label="Less: ${l}">−</button><input id="${f+k}" data-i="${f}" aria-describedby="e${f+k}" aria-invalid="${!!entryErr(s,f)}" ${D} inputmode="${mode}" autocomplete="off" enterkeyhint="${f==='w'?'next':'done'}" value="${esc(s[f])}" placeholder="${ph}"><button data-a="bump" data-f="${f}" data-v="1" ${D} aria-label="More: ${l}">+</button></div></div>`;
   return`<div class="focus ${s.t}"><div class="row sp"><b>${warm?'Warm-up set':s.t==='work'?`Set ${lab} of ${nw}`:s.t==='drop'?'Drop set':'Rest-pause set'}</b><span class="mute num">${g.prev?`Last: ${setTxt(g.prev,it.ex)}${tagTxt(g.prev)&&!warm?', '+tagTxt(g.prev):''}`:`Target ${it.t.lo===it.t.hi?it.t.lo:it.t.lo+'–'+it.t.hi} reps`}</span></div>
   <div class="pair">${inp('w',isBW(it.ex)?`Added ${a_unit()}`:`Weight, ${a_unit()}`,'decimal',g.w==null?'–':g.w)}${inp('r','Reps','numeric',g.r??'–')}</div>
+  ${['w','r'].map(f=>`<p class="err" id="e${f+k}" ${entryErr(s,f)?'':'hidden'}>${esc(entryErr(s,f))}</p>`).join('')}
   ${warm?'':`<div class="rirs"><span class="lab">Reps in reserve<span class="mute">Target ${it.t.rir}</span></span><div class="opts"><button data-a="rir" ${D} data-v="f" aria-pressed="${s.fail}">Fail</button>${[0,1,2,3,4].map(v=>`<button data-a="rir" ${D} data-v="${v}" class="${v===it.t.rir?'aim':''}" aria-pressed="${!s.fail&&s.rir===v}">${v===4?'4+':v}</button>`).join('')}</div></div>`}
   ${s.done?`<div class="row"><button class="btn alt" data-a="tick" ${D}>Not done</button><button class="btn" data-a="unfocus">Update set</button></div>`:`<button class="btn" data-a="tick" ${D}>${ico.ck} Log ${warm?'warm-up':'set'}</button>`}
   <button class="link" data-a="opts" aria-expanded="${!!ui.opts}">Set type and options</button>
@@ -320,10 +334,15 @@ const SHEETS={
     <div>${w.items.map((i,x)=>{const p=w.items.findIndex(q=>q.ex===i.ex)===x&&prs.find(q=>q.ex===i.ex);return`<div class="li" style="display:block"><button data-a="exd" data-v="${esc(i.ex)}" style="text-align:left;min-height:36px"><b>${esc(EX(i.ex).name)}</b></button>${p?`<div>${p.kinds.map(k=>`<span class="pr">${k}</span>`).join(' ')}</div>`:''}${i.sets.map((q,n)=>q.alt?altCard(i,x,n):`<div class="row sp small num"><span>${setTxt(q,i.ex)}</span><span class="mute">${tagTxt(q)}</span></div>`).join('')}</div>`}).join('')}</div>${w.demo?'':`<div class="row sp"><button class="link" data-a="editWo">Edit workout</button><button class="link danger" data-a="rmWo">Delete workout</button></div>`}</div>`,foot:'<button class="btn" data-a="repeat">Do this workout again</button>'};
   },
   finish(s){
-    const a=active();if(!a)return{title:'Finish',body:''};const inc=s.inc=s.inc||{},L=loose(a),w=build(taken(a,inc)),open=a.items.reduce((n,i)=>n+i.sets.filter(x=>!logged(x)).length,0)-L.length,prs=workoutPRs(all(),toUnit(w),isBW);
-    return{title:a.edit?'Save changes':'Finish workout',body:w.items.length||L.length?`<div class="stack"><h1>${esc(a.name)}</h1>${L.length?looseList(a,L,inc):''}<div class="recs"><div><b class="num">${nSets(w)}</b><span>working sets</span></div><div><b class="num">${big(vol(w))} ${a.unit}</b><span>working volume</span></div><div><b class="num">${mins(w.dur)}</b><span>duration</span></div><div><b class="num">${prs.length}</b><span>exercises with a record</span></div></div>
+    const a=active();if(!a)return{title:'Finish',body:''};const inc=s.inc=s.inc||{},L=loose(a),B=broken(a),w=build(taken(a,inc)),open=a.items.reduce((n,i)=>n+i.sets.filter(x=>!x.done).length,0)-L.length,prs=workoutPRs(all(),toUnit(w),isBW);
+    return{title:a.edit?'Save changes':'Finish workout',body:w.items.length||L.length||B.length?`<div class="stack"><h1>${esc(a.name)}</h1>${B.length?brokenList(a,B):''}${L.length?looseList(a,L,inc):''}<div class="recs"><div><b class="num">${nSets(w)}</b><span>working sets</span></div><div><b class="num">${big(vol(w))} ${a.unit}</b><span>working volume</span></div><div><b class="num">${mins(w.dur)}</b><span>duration</span></div><div><b class="num">${prs.length}</b><span>exercises with a record</span></div></div>
     ${prs.length?`<div>${prs.map(p=>`<div class="li" style="display:block"><b>${esc(EX(p.ex).name)}</b>${p.kinds.map(k=>`<span class="pr">${k}</span>`).join(' ')}</div>`).join('')}</div>`:''}
-    ${open?`<p class="note">${plural(open,L.length?'other set':'set')} not ticked off. ${open===1?'It':'They'} won’t be saved.</p>`:''}<label class="field">Notes<textarea id="fnote" data-i="note" rows="3" maxlength="500" placeholder="Energy, pain, seat settings">${esc(a.note||'')}</textarea></label></div>`:'<p class="big">No sets are ticked off yet. Go back and tap the check mark beside each set you finish.</p>',foot:w.items.length||L.length?`<button class="btn" data-a="save">Save workout</button>`:''};
+    ${open?`<p class="note">${plural(open,L.length?'other set':'set')} not ticked off. ${open===1?'It':'They'} won’t be saved.</p>`:''}<label class="field">Notes<textarea id="fnote" data-i="note" rows="3" maxlength="500" placeholder="Energy, pain, seat settings">${esc(a.note||'')}</textarea></label></div>`:'<p class="big">No sets are ticked off yet. Go back and tap the check mark beside each set you finish.</p>',foot:w.items.length||L.length||B.length?`<button class="btn" data-a="save">Save workout</button>`:''};
+  },
+  sync(){
+    const p=Store.phase(),n=Store.waiting(),row=(ok,b,t)=>`<div class="li"><span class="dot ${ok?'full':''}">${ok?ico.ck:''}</span><span class="grow"><b>${b}</b><span class="mute">${t}</span></span></div>`;
+    return{title:'Saving and sync',body:`<div class="stack"><div class="card"><h2>${SYNC[p][0].replace('…','')}</h2><p class="mute">${SYNC[p][1]}</p></div><div class="card list">${row(Store.localOK!==false,'On this device',Store.localOK!==false?'Saved after every change, also without a connection':'This device is not keeping data')}${row(p==='synced','In your Claude account',p==='synced'?`Up to date${Store.last?', confirmed '+new Date(Store.last).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):''}`:p==='local'?'Not connected':n?`${plural(n,'change')} not there yet`:'Checking for changes from your other devices')}</div>
+    ${['offline','failed','unsaved'].includes(p)&&Store.host?'<button class="btn" data-a="syncNow">Try again now</button>':''}<p class="mute">If two devices change the same workout, both versions are kept and combined. You choose when the numbers differ.</p></div>`};
   },
   settings(){const p=profile();return{title:'Profile and settings',body:`<div class="stack"><label class="field">Name<input id="p-name" data-i="p" data-k="name" maxlength="30" autocomplete="given-name" value="${esc(p.name||'')}"></label>
     <label class="field">Main goal<select id="p-goal" data-i="p" data-k="goal"><option value="">Choose</option>${['Build muscle','Get stronger','Muscle and strength','Lose fat, keep muscle','General fitness'].map(x=>`<option ${x===p.goal?'selected':''}>${x}</option>`).join('')}</select></label>
@@ -332,7 +351,7 @@ const SHEETS={
     <div class="field">Units<div class="row">${['lb','kg'].map(u=>`<button class="chip" data-a="unit" data-v="${u}" aria-pressed="${unit()===u}">${u==='lb'?'Pounds (lb)':'Kilograms (kg)'}</button>`).join('')}</div></div>
     <div class="field">Rest timer sound<div class="row">${[[1,'On'],[0,'Off']].map(([v,l])=>`<button class="chip" data-a="sound" data-v="${v}" aria-pressed="${(p.sound!==false)===!!v}">${l}</button>`).join('')}</div></div>
     ${p.demo===false?'<button class="link" data-a="showDemo">Show sample history again</button>':'<button class="link" data-a="clearDemo">Clear sample history</button>'}
-    <p class="note">${Store.status==='synced'?'Everything is saved to your Claude account and on this device.':Store.localOK===false?'This device is not keeping data and your account can’t be reached. Keep this page open until you are back online.':'Saved on this device. It copies to your Claude account when connected.'}</p><claude-share></claude-share></div>`}}
+    <button class="li" data-a="sync"><span class="grow"><b>Saving and sync</b><span class="mute">${SYNC[Store.phase()][1]}</span></span>${ico.next}</button><claude-share></claude-share></div>`}}
 };
 let histN=60;const s_limit=()=>histN;
 const planFor=ex=>{for(const s of[curSplit(),...splits()])for(const d of s.days)for(const v of d.vars){const i=v.items.find(i=>i.ex===ex);if(i)return i}};
@@ -343,29 +362,32 @@ function libList(s){
 }
 
 /* ---------- checks before a set or workout is saved ---------- */
-const junk=v=>String(v??'').trim()!==''&&num(v)==null;
+const junk=(s,f)=>!!entryErr(s,f);
+// Logged sets that were changed to something that can't be saved. They have to be put right first: nothing is dropped or saved as 0.
+const broken=a=>a.items.flatMap((it,x)=>it.sets.flatMap((s,i)=>{if(!s.done)return[];const e=['w','r'].map(f=>[f,entryErr(s,f)||(f==='r'&&!logged(s)?'Enter the reps':f==='w'&&!String(s.w).trim()&&!isBW(it.ex)?'Enter the weight':'')]).find(q=>q[1]);return e?[{x,i,f:e[0],why:e[1]}]:[]}));
+const brokenList=(a,B)=>`<div class="gap8"><h2>${B.length===1?'One set needs':'Some sets need'} a correction</h2><p class="mute">${B.length===1?'It is':'They are'} still here. Fix ${B.length===1?'it':'them'} and then save.</p>${B.map(b=>`<div class="loose"><div><b>${esc(EX(a.items[b.x].ex).name)}</b><span>${setName(a.items[b.x],b.i)}: ${esc(b.why)}.</span></div><div class="row"><button class="chip" data-a="fillSet" data-x="${b.x}" data-s="${b.i}" data-f="${b.f}">Fix ${b.f==='w'?'weight':'reps'}</button></div></div>`).join('')}</div>`;
 const fullTxt=(w,r,ex)=>`${isBW(ex)?(w?`+${w} ${a_unit()}`:'Bodyweight'):`${w} ${a_unit()}`} × ${r}`;
 const setName=(it,i)=>({warm:'Warm-up set',work:`Set ${setLab(it,i)}`,drop:'Drop set',rp:'Rest-pause set'})[it.sets[i].t];
 // Compares a set with the lifter's own history (never the sample one) and today's other sets.
 function oddSet(a,x,i,w,r){
   const it=a.items[x],s=it.sets[i];if(s.ok===w+'x'+r)return null;
   const past=sessions(all().filter(q=>!q.demo),it.ex,{before:a.start,not:a.id}).flatMap(q=>q.sets.filter(isWork)).map(q=>({w:cv(q.w,unit(),a.unit),r:q.r}));
-  const now=a.items.filter(q=>q.ex===it.ex).flatMap(q=>q.sets).filter(q=>q!==s&&logged(q)).map(q=>({w:num(q.w)??0,r:num(q.r)}));
+  const now=a.items.filter(q=>q.ex===it.ex).flatMap(q=>q.sets).filter(q=>q!==s&&logged(q)).map(shownSet);
   return unusual({t:s.t,w,r},past,now,a.unit,EX(it.ex).equip);
 }
-const odds=a=>a.items.flatMap((it,x)=>it.sets.flatMap((s,i)=>{if(!logged(s))return[];const w=num(s.w)??0,r=Math.round(num(s.r)),o=oddSet(a,x,i,w,r);return o?[{x,i,w,r,ex:it.ex,...o}]:[]}));
+const odds=a=>a.items.flatMap((it,x)=>it.sets.flatMap((s,i)=>{if(!logged(s)||junk(s,'w'))return[];const{w,r}=shownSet(s),o=oddSet(a,x,i,w,r);return o?[{x,i,w,r,ex:it.ex,...o}]:[]}));
 function askOdd(x,i,w,r,o,yes,label){
   dialog('Is that right?',`${fullTxt(w,r,active().items[x].ex)} on ${EX(active().items[x].ex).name}. ${o.why}`,[[label,yes,'main'],['Change it',()=>{const e=$(`#${o.f}${x}-${i}`);e?.focus();e?.select()}]]);
 }
 // Sets with something typed in them that were never logged. need: the box that must be filled before it can be included.
 const loose=a=>a.items.flatMap((it,x)=>it.sets.flatMap((s,i)=>{
   if(s.done||!(String(s.w).trim()||String(s.r).trim()))return[];
-  const w=junk(s.w)?null:num(s.w)??ghost(it,i).w,r=Math.round(num(s.r)??0);
-  return[{x,i,k:x+'-'+i,w,r,guess:!String(s.w).trim()&&!isBW(it.ex),need:w==null?'w':r<1?'r':''}]}));
+  const w=junk(s,'w')?null:num(s.w)??ghost(it,i).w,r=num(s.r,'r')??0;
+  return[{x,i,k:x+'-'+i,w,r,why:entryErr(s,'w')||entryErr(s,'r'),guess:!String(s.w).trim()&&!isBW(it.ex),need:w==null?'w':r<1?'r':''}]}));
 const taken=(a,inc)=>{const b=clone(a);for(const l of loose(a))if(inc[l.k]&&!l.need)Object.assign(b.items[l.x].sets[l.i],{w:String(l.w),r:String(l.r),done:true});return b};
 const looseList=(a,L,inc)=>`<div class="gap8"><h2>Entered but not logged</h2><p class="mute">Choose what to do with ${L.length===1?'this set':'each of these sets'}.</p>${L.map(l=>{const it=a.items[l.x],D=`data-x="${l.x}" data-s="${l.i}"`,yes=inc[l.k]===true,no=inc[l.k]===false;
-  const v=l.need==='w'?`no weight${l.r?` × ${l.r}`:''}`:l.need?`${fullTxt(l.w,'',it.ex).replace(' × ','')}, no reps`:fullTxt(l.w,l.r,it.ex)+(l.guess?' (suggested weight)':'');
-  return`<div class="loose"><div><b>${esc(EX(it.ex).name)}</b><span class="num">${setName(it,l.i)}: ${v}</span></div><div class="row">${l.need?`<button class="chip" data-a="fillSet" ${D} data-f="${l.need}">Add ${l.need==='w'?'weight':'reps'}</button>`:`<button class="chip" data-a="inc" data-k="${l.k}" data-v="1" aria-pressed="${yes}">Include</button>`}<button class="chip" data-a="inc" data-k="${l.k}" data-v="0" aria-pressed="${no}">Discard</button></div></div>`}).join('')}</div>`;
+  const v=l.why?`${esc(l.why)}.`:l.need==='w'?`no weight${l.r?` × ${l.r}`:''}`:l.need?`${fullTxt(l.w,'',it.ex).replace(' × ','')}, no reps`:fullTxt(l.w,l.r,it.ex)+(l.guess?' (suggested weight)':'');
+  return`<div class="loose"><div><b>${esc(EX(it.ex).name)}</b><span class="num">${setName(it,l.i)}: ${v}</span></div><div class="row">${l.need?`<button class="chip" data-a="fillSet" ${D} data-f="${l.need}">${l.why?'Fix':'Add'} ${l.need==='w'?'weight':'reps'}</button>`:`<button class="chip" data-a="inc" data-k="${l.k}" data-v="1" aria-pressed="${yes}">Include</button>`}<button class="chip" data-a="inc" data-k="${l.k}" data-v="0" aria-pressed="${no}">Discard</button></div></div>`}).join('')}</div>`;
 
 /* ---------- workout actions ---------- */
 const blank=t=>({k:newKey(),t,w:'',r:'',rir:null,fail:false,done:false});
@@ -379,7 +401,7 @@ function materialize(items){
   if(own)put('exercises',own);return out;
 }
 function start(name,items,rot){
-  const a=active(),n=a?nLogged(a):0,k=a?loose(a).length:0;name=name||'Workout';
+  const a=active(),n=a?nDone(a):0,k=a?loose(a).length:0;name=name||'Workout';
   const go=()=>{put('active',{id:'w-'+uid(),dev:Store.dev,name,start:Date.now(),unit:unit(),rot:rot||null,items:materialize(items).map(mkItem)});show()};
   const show=()=>{closeAll();ui.tab='workout';follow();render();view.scrollTop=0};
   if(!a||(!a.items.length&&!a.edit)){ // an empty workout has nothing to lose
@@ -388,7 +410,7 @@ function start(name,items,rot){
   }
   if(a.edit)return dialog(`You are editing ${a.name}`,'Save or cancel those edits before starting another workout.',[['Go to it',show,'main'],['Not now',()=>{}]]);
   dialog(`${a.name} is still open`,n||k?`It has ${[n?plural(n,'logged set'):'',k?`${plural(k,'set')} entered but not logged`:''].filter(Boolean).join(' and ')}.`:'No sets are logged in it yet.',[
-    n||k?[`Save it and start ${name}`,()=>{if(k||odds(a).length)return open({type:'finish',then:go});saveActive();go()},'main']:[`Replace it with ${name}`,go,'main'],
+    n||k?[`Save it and start ${name}`,()=>{if(k||odds(a).length||broken(a).length)return open({type:'finish',then:go});saveActive();go()},'main']:[`Replace it with ${name}`,go,'main'],
     ...(items.length?[['Add these exercises to it',()=>{const add=materialize(items).map(mkItem);mut(a=>a.items.push(...add),false);show();toast('Exercises added')}]]:[]),
     [`Go back to ${a.name}`,show],['Not now',()=>{}]]);
 }
@@ -406,7 +428,7 @@ function mut(fn,draw=true){const a=clone(active());fn(a);put('active',a);if(draw
 const blockNo=(a,i,x)=>i.n!=null?{n:i.n}:a.items.filter(q=>q.ex===i.ex).length>1?{n:a.items.slice(0,x).filter(q=>q.ex===i.ex).length}:{};
 function build(a){
   return{id:a.id,name:a.name,start:a.start,dur:a.dur??Math.min(6*3600,Math.round(((a.last&&Date.now()-a.last>27e5?a.last:Date.now())-a.start)/1000)) /* left open for hours: count to the last set */,unit:a.unit,note:a.note||'',rot:a.rot||null,...(a.root?{root:a.root}:{}),...(a.joined?{joined:1}:{}),
-    items:a.items.map((i,x)=>({k:i.k,ex:i.ex,...blockNo(a,i,x),sets:i.sets.filter(logged).map(s=>({k:s.k,...(s.alt?{alt:s.alt}:{}),t:s.t,w:num(s.w)??0,r:Math.round(num(s.r)),rir:s.t==='warm'?null:s.rir,fail:s.fail}))})).filter(i=>i.sets.length)};
+    items:a.items.map((i,x)=>({k:i.k,ex:i.ex,...blockNo(a,i,x),sets:i.sets.filter(logged).map(s=>({k:s.k,...(s.alt?{alt:s.alt}:{}),t:s.t,...shownSet(s),rir:s.t==='warm'?null:s.rir,fail:s.fail}))})).filter(i=>i.sets.length)};
 }
 const toUnit=w=>w.unit===unit()?w:{...w,items:w.items.map(i=>({...i,sets:i.sets.map(s=>({...s,w:cv(s.w,w.unit,unit())}))}))};
 function planSheet(src,name,items,vname){open({type:'plan',src,name,vname,items:clone(items),open:null,dirty:false})}
@@ -446,7 +468,7 @@ setInterval(tick,250);
 
 /* ---------- taps ---------- */
 const A={
-  tab(d){ui.tab=d.v;render()},back,settings(){open({type:'settings'})},splits(){open({type:'splits'})},library(){open({type:'library'})},history(){histN=60;open({type:'history'})},more(){histN+=60;sheet()},
+  tab(d){ui.tab=d.v;render()},back,settings(){open({type:'settings'})},sync(){open({type:'sync'})},syncNow(){Store.retry()},splits(){open({type:'splits'})},library(){open({type:'library'})},history(){histN=60;open({type:'history'})},more(){histN+=60;sheet()},
   day(d){daySheet(curSplit(),d.v)},var(d){setVar(d.d,d.v);render()},
   startNext(){const s=curSplit(),x=nextDay(),v=varOf(x);start(x.name,v.items,{split:s.id,day:x.id})},startEmpty(){start('Workout',[])},
   exd(d){open({type:'exercise',id:d.v})},wo(d){open({type:'detail',id:d.v})},
@@ -461,15 +483,18 @@ const A={
   focus(d){ui.x=+d.x;ui.s=+d.s;ui.opts=false;render()},
   opts(){ui.opts=!ui.opts;render()},
   unfocus(){const a=active(),x=openX(a),i=openS(a.items[x]),s=a.items[x].sets[i];
-    if(!logged(s)){toast('Enter the reps first');return $(`#r${x}-${i}`).focus()}
-    if(junk(s.w)){toast('Enter the weight as a number');return $(`#w${x}-${i}`).focus()}
-    const w=num(s.w)??0,r=Math.round(num(s.r)),o=oddSet(a,x,i,w,r);
+    const need=(f,m)=>{toast(m);fieldErr(f,x,i,m);$(`#${f}${x}-${i}`).focus()};
+    if(junk(s,'r'))return need('r',entryErr(s,'r'));
+    if(!logged(s))return need('r','Enter the reps first');
+    if(junk(s,'w'))return need('w',entryErr(s,'w'));
+    if(!String(s.w).trim()&&!isBW(a.items[x].ex))return need('w','Enter the weight first');
+    const{w,r}=shownSet(s),o=oddSet(a,x,i,w,r);
     if(o)return askOdd(x,i,w,r,o,()=>{mut(a=>{a.items[x].sets[i].ok=w+'x'+r},false);A.unfocus()},'Yes, update it');
     ui.x=x;ui.s=null;ui.opts=false;render()},
   bump(d){
-    const el=$(`#${d.f}${d.x}-${d.s}`),it=active().items[d.x],g=ghost(it,+d.s),v=num(el.value)??g[d.f]??0,k=+d.v;
-    const st=d.f==='r'?1:stepOf(k<0?v-.01:v),n=Math.max(d.f==='r'?1:0,d.f==='r'?Math.round(v)+k:r1(v+k*st));
-    el.value=n;mut(a=>{a.items[d.x].sets[d.s][d.f]=String(n)},false);refreshRows(+d.x)},
+    const el=$(`#${d.f}${d.x}-${d.s}`),it=active().items[d.x],g=ghost(it,+d.s),v=num(el.value,d.f)??g[d.f]??0,k=+d.v,max=d.f==='r'?ENTRY_MAX.r:ENTRY_MAX.w[a_unit()];
+    const st=d.f==='r'?1:stepOf(k<0?v-.01:v),n=Math.min(max,Math.max(d.f==='r'?1:0,d.f==='r'?v+k:Math.round((v+k*st)*100)/100));
+    el.value=n;mut(a=>{a.items[d.x].sets[d.s][d.f]=String(n)},false);fieldErr(d.f,d.x,d.s,'');refreshRows(+d.x)},
   exMenu(d){const x=+d.x,a=active(),it=a.items[x],n=a.items.length,mv=k=>()=>{ui.x=ui.s=null;mut(a=>{a.items.splice(x+k,0,...a.items.splice(x,1));if(a.timer)a.timer.x=a.timer.x===x?x+k:a.timer.x===x+k?x:a.timer.x})};
     dialog(EX(it.ex).name,'',[['History and records',()=>A.exd({v:it.ex})],['Swap for another exercise',()=>A.swap({x})],...(x?[['Move up',mv(-1)]]:[]),...(x<n-1?[['Move down',mv(1)]]:[]),['Remove from workout',()=>A.rmEx({x}),'danger'],['Close',()=>{}]])},
   swap(d){const id=active().items[d.x].ex;open({type:'library',pick:'swap',x:+d.x,not:id,m:EX(id).muscle||null})},
@@ -477,9 +502,8 @@ const A={
   tick(d){
     audio();const x=+d.x,i=+d.s,a=active(),it=a.items[x],s=it.sets[i];
     if(s.done){ui.x=x;ui.s=i;return mut(a=>{const q=a.items[x].sets[i];q.done=false;delete q.ask})}
-    const g=ghost(it,i),w=num(s.w)??g.w,r=num(s.r)??g.r,need=(f,m)=>{ui.x=x;ui.s=i;render();toast(m);$(`#${f}${x}-${i}`).focus()};
-    if(junk(s.w))return need('w','Enter the weight as a number');
-    if(junk(s.r))return need('r','Enter the reps as a number');
+    const g=ghost(it,i),conf=s.ok&&s.ok===s.w+'x'+s.r,w=num(s.w)??(conf?Number(s.w):g.w),r=num(s.r,'r')??(conf?Number(s.r):g.r),need=(f,m)=>{ui.x=x;ui.s=i;render();toast(m);fieldErr(f,x,i,m);$(`#${f}${x}-${i}`).focus()};
+    for(const f of['w','r'])if(junk(s,f))return need(f,entryErr(s,f));
     if(w==null)return need('w','Enter the weight first');
     if(!r||r<1)return need('r','Enter the reps first');
     const wr=w+'x'+Math.round(r),o=d.sure===wr?null:oddSet(a,x,i,w,Math.round(r));
@@ -505,7 +529,7 @@ const A={
   restEnd(){setTimer(null)},
   finish(){open({type:'finish'})},
   discard(){
-    const old=active(),n=nLogged(old);
+    const old=active(),n=nDone(old);
     const go=()=>{put('active',null);follow();render();toast(old.edit?'Edit cancelled':'Workout discarded',()=>{put('active',old);render()})};
     if(old.edit)return dialog('Cancel editing?','The saved workout stays as it was.',[['Keep editing',()=>{},'main'],['Cancel editing',go,'danger']]);
     if(!n)return go();
@@ -515,6 +539,7 @@ const A={
   fillSet(d){closeAll();ui.tab='workout';A.focus(d);$(`#${d.f}${d.x}-${d.s}`)?.focus()},
   save(){
     const s=cur(),a=active(),L=loose(a),b=taken(a,s.inc);
+    if(broken(a).length){$('.sbody').scrollTop=0;return toast('Fix the marked sets first')}
     if(L.some(l=>s.inc[l.k]==null)){$('.sbody').scrollTop=0;return toast('Include or discard the unlogged sets first')}
     if(!build(b).items.length)return toast('Include at least one set, or go back and log one');
     const fin=()=>{put('active',b);const msg=saveActive();closeAll();follow();Store.later(50);if(s.then)s.then();else{ui.tab='home';render();view.scrollTop=0}toast(msg)};
@@ -607,8 +632,11 @@ document.addEventListener('keydown',e=>{
   else if(e.key==='Enter'&&e.target.dataset?.i==='r')e.target.blur();
 });
 document.addEventListener('focusin',e=>{if(e.target.matches?.('.focus input'))e.target.select()});
+// While typing, a message goes away as soon as the entry is right. New ones wait until the box is left.
+function entry(e,d,f){mut(a=>{a.items[d.x].sets[d.s][f]=e.value},false);if(!entryErr(active().items[d.x].sets[d.s],f))fieldErr(f,d.x,d.s,'')}
+function fieldErr(f,x,i,msg){const p=$(`#e${f}${x}-${i}`),e=$(`#${f}${x}-${i}`);if(!p||!e)return;p.textContent=msg;p.hidden=!msg;e.setAttribute('aria-invalid',!!msg)}
 const IN={
-  w(e,d){mut(a=>{a.items[d.x].sets[d.s].w=e.value},false)},r(e,d){mut(a=>{a.items[d.x].sets[d.s].r=e.value},false)},
+  w(e,d){entry(e,d,'w')},r(e,d){entry(e,d,'r')},
   draft(e){ui.draft=e.value;grow(e)},q(e){cur().q=e.value;$('#libl').innerHTML=libList(cur())},
   pname(e){cur().name=e.value;touch()},vname(e){cur().vname=e.value;touch()},f(e,d){cur().f[d.k]=e.value;if(d.k==='muscle')sheet()},
   sname(e){const id=cur().id;editSplits(a=>{a.find(s=>s.id===id).name=e.value||'My split'})},
@@ -618,7 +646,7 @@ function touch(){const s=cur();if(s.dirty)return;s.dirty=true;const f=$('.sfoot'
 document.addEventListener('input',e=>{const f=IN[e.target.dataset?.i];if(f)f(e.target,e.target.dataset)});
 // Updates the later sets' suggested numbers in place, so the keyboard and the tapped button survive.
 function refreshRows(x){const it=active()?.items[x];it?.sets.forEach((_,i)=>{const e=$(`#v${x}-${i}`);if(e)e.textContent=nowTxt(it,i)})}
-document.addEventListener('change',e=>{if(e.target.matches?.('.focus input'))refreshRows(+e.target.dataset.x)});
+document.addEventListener('change',e=>{if(e.target.matches?.('.focus input')){const{i:f,x,s}=e.target.dataset,q=active()?.items[x]?.sets[s];if(q)fieldErr(f,x,s,entryErr(q,f));refreshRows(+x)}});
 
 /* ---------- start ---------- */
 // Which exercise and set were open, kept on this device only, so a refresh returns to the same spot.
@@ -636,7 +664,7 @@ function boot(d){
   Store.load();Store.clash=combineWorkouts;
   const back=!d?.ui&&resume();
   Store.onRemote=()=>{cache=null;const said=reconcile();if(said)setTimeout(()=>toast(said));const f=document.activeElement;if(booted&&f?.matches?.('input,textarea,select'))return;go()};
-  Store.onStatus=()=>{saveNote();if(cur()?.type==='settings'&&!document.activeElement?.matches?.('input,textarea,select'))sheet()};
+  Store.onStatus=()=>{saveNote();if(['settings','sync'].includes(cur()?.type)&&!document.activeElement?.matches?.('input,textarea,select'))sheet()};
   if(!Store.fresh||!window.claude?.use){go();if(back)$('.ex.open')?.scrollIntoView({block:'start'})}else setTimeout(()=>{if(!booted)go()},10000);
   Store.connect();
 }

@@ -7,6 +7,28 @@ const cv=(w,from,to)=>from===to||!w?w:to==='kg'?Math.round(w/2.20462*2)/2:Math.r
 const e1rm=s=>s.w>0&&s.r>0&&s.r<=12?(s.r===1?s.w:s.w*(1+s.r/30)):0;   // Epley; unreliable past 12 reps
 const volume=sets=>sets.filter(isWork).reduce((a,s)=>a+s.w*s.r,0);
 
+/* ---------- reading typed numbers ---------- */
+// The highest values accepted at all. Below them, unlikely entries are still questioned: see unusual().
+const ENTRY_MAX={w:{lb:3000,kg:1400},r:500};
+// Reads the whole text or nothing: "12abc", "1e3" and "1,350" are refused, never cut down to 12, 1 or 1.35.
+// A dot, a comma and the Arabic separator all work as the decimal mark, and so do Arabic and Persian digits.
+// f: 'w' for a weight, 'r' for reps. Returns {n} (null when empty), or {n:null, why} when it cannot be used.
+function readEntry(v,f='w',unit='lb'){
+  const bad=why=>({n:null,why}),what=f==='r'?'reps':'weight';
+  if(typeof v==='number')return Number.isFinite(v)&&v>=0?{n:v}:bad(`Enter the ${what} as a number`);
+  const t=String(v??'').trim().replace(/[٠-٩]/g,c=>c.charCodeAt(0)-0x660).replace(/[۰-۹]/g,c=>c.charCodeAt(0)-0x6f0).replace(/٫/g,'.');
+  if(!t)return{n:null};
+  if(/^[-−–]\s*[\d.,]+$/.test(t))return bad(`The ${what} can’t be a negative number`);
+  if(/^\d{1,3}([.,]\d{3})+$/.test(t)&&!/^0/.test(t))return bad(f==='r'?'Enter the reps as a whole number':`Is that ${t.replace(/[.,]/g,'')}? Enter the weight as a number without a thousands mark`);
+  if(!/^(\d+([.,]\d*)?|[.,]\d+)$/.test(t))return bad(`Enter the ${what} as a number, like ${f==='r'?'8':'62.5'}`);
+  const n=Number(t.replace(',','.'));
+  if(f==='r'&&!Number.isInteger(n))return bad('Enter the reps as a whole number');
+  if(f==='w'&&/[.,]\d{3,}$/.test(t))return bad('Enter the weight as a number with at most two decimals');
+  const max=f==='r'?ENTRY_MAX.r:ENTRY_MAX.w[unit]||ENTRY_MAX.w.lb;
+  if(n>max)return bad(`Enter ${max.toLocaleString('en-US')}${f==='r'?' reps':' '+unit} or less`);
+  return{n};
+}
+
 function demoWorkouts(anchor){
   return DEMO.map(([d,name,exs],i)=>{const t=new Date(anchor-d*DAY);t.setHours(18,5,0,0);
     return{id:'demo-'+i,demo:true,name,start:+t,dur:3300+i*60,unit:'lb',items:Object.entries(exs).map(([ex,str])=>({ex,sets:str.split(' ').map(q=>{

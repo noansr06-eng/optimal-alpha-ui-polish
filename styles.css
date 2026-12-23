@@ -123,6 +123,7 @@ svg{display:block;flex:none}
 .big2 input{width:100%;height:60px;border:0;background:none;text-align:center;font-size:25px;font-weight:750;padding:0;border-radius:8px;-webkit-appearance:none}
 input::placeholder,textarea::placeholder{color:var(--mute);opacity:1;font-weight:500}
 .big2 input::placeholder{color:#c3cad5;font-weight:650}
+.err{color:var(--bad);font-size:14px;font-weight:600;line-height:1.35}.big2>div:has([aria-invalid=true]){box-shadow:inset 0 0 0 2px var(--bad)}
 .opts{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:5px}
 .opts button{min-height:44px;border-radius:11px;background:var(--bg);font-weight:650;font-size:15px;line-height:1.1;transition:background-color .12s,color .12s}
 .opts.ty button{font-size:13px}
@@ -211,3 +212,11 @@ input::placeholder,textarea::placeholder{color:var(--mute);opacity:1;font-weight
 .else b{display:block}
 .pr.chk{background:var(--tint);color:var(--link)}
 .alt2{background:var(--raise);margin:8px 0}.alt2 .chip{background:var(--bg);flex:1 1 auto}
+
+/* where the data is: a dot and words, never color alone */
+.sync{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:0 8px;font-size:13px;font-weight:600;color:var(--mute);white-space:nowrap;flex:none}
+.sync i{width:8px;height:8px;border-radius:50%;background:var(--mute);flex:none}
+.sync.synced i{background:var(--link)}
+.sync.syncing i{background:none;border:2px solid var(--link)}
+.sync.offline i,.sync.local i{background:none;border:2px solid var(--mute)}
+.sync.failed,.sync.unsaved{color:var(--bad)}.sync.failed i,.sync.unsaved i{background:var(--bad);border-radius:2px}
