@@ -1,0 +1,15 @@
+{
+  "name": "optimal",
+  "version": "0.3.0",
+  "private": true,
+  "description": "OPTIMAL: a mobile workout tracker and AI strength coach. The app itself has no dependencies and no build step.",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "python3 -m http.server 8000",
+    "test": "node tests/run.js",
+    "test:unit": "node --test tests/unit.test.js",
+    "test:browser": "node tests/run.js --browser",
+    "test:setup": "playwright install --with-deps chromium"
+  },
+  "devDependencies": { "playwright": "1.63.0" }
+}
