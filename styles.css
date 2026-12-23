@@ -209,3 +209,5 @@ input::placeholder,textarea::placeholder{color:var(--mute);opacity:1;font-weight
 .loose b{display:block}.loose .chip{flex:1;padding:0 8px}
 .else{display:grid;gap:12px;background:var(--card);border-radius:20px;padding:16px}
 .else b{display:block}
+.pr.chk{background:var(--tint);color:var(--link)}
+.alt2{background:var(--raise);margin:8px 0}.alt2 .chip{background:var(--bg);flex:1 1 auto}

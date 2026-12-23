@@ -33,27 +33,43 @@ const EX=id=>lib(true).find(e=>e.id===id)||{id,name:'Removed exercise',muscle:''
 const isBW=id=>EX(id).equip==='Bodyweight';
 const varOf=d=>d.vars.find(v=>v.id===rotation().vars?.[d.id])||d.vars[0];
 const setVar=(day,v)=>put('rotation',{...rotation(),vars:{...rotation().vars,[day]:v}});
+const rootOf=w=>w.root||w.id; // copies of one workout, made by continuing it on another device, share a root
 const realWorkouts=()=>Object.keys(Store.docs).filter(k=>k.startsWith('w-')&&Store.docs[k].v).map(k=>Store.docs[k].v);
 function all(){ // every workout in the display unit, sample ones included until cleared
   if(cache)return cache;
   const real=realWorkouts(),u=unit();
   const demo=profile().demo===false?[]:demoWorkouts(Math.min(Date.now(),...real.map(w=>w.start),active()?.start||Infinity));
-  return cache=[...real,...demo].map(w=>w.unit===u?w:{...w,unit:u,items:w.items.map(i=>({...i,sets:i.sets.map(s=>({...s,w:cv(s.w,w.unit,u)}))}))}).sort((a,b)=>b.start-a.start);
+  return cache=[...real,...demo].map(w=>w.unit===u?w:{...w,unit:u,items:w.items.map(i=>({...i,sets:i.sets.map(s=>({...s,w:cv(s.w,w.unit,u),...(s.alt?{alt:s.alt.map(q=>({...q,w:cv(q.w,w.unit,u)}))}:{})}))}))}).sort((a,b)=>b.start-a.start);
 }
 // Workouts open on other devices. They are shown, never written to.
 function elsewhere(){
   const ids=new Set([active()?.id]);
   return Object.keys(Store.docs).filter(k=>k.startsWith('active-')).sort().map(k=>({k,v:Store.docs[k].v})).filter(({v})=>{
-    if(!v?.items?.length||v.edit||movedTo(v)||Store.docs[v.id]?.v||ids.has(v.id))return false;ids.add(v.id);return true}).sort((a,b)=>b.v.start-a.v.start);
+    if(!v?.items?.length||v.edit||movedTo(v)||Store.docs[v.id]||ids.has(v.id))return false;ids.add(v.id);return true}).sort((a,b)=>b.v.start-a.v.start);
 }
 const movedTo=a=>a&&!a.edit?Store.get('moved-'+a.id,null):null;
 // Everything entered in a workout, to tell whether two copies differ. Timers and notes do not count.
 const entered=a=>JSON.stringify(a.items.map(i=>[i.ex,i.sets.map(s=>[s.t,s.w,s.r,s.rir??null,!!s.fail,!!s.done])]));
 // Continued on another device and nothing newer here: let go of this copy. Otherwise the Workout tab asks.
 function settle(){
-  const a=active(),m=movedTo(a);if(!m||m.has!==entered(a))return;
+  let a=active();if(a?.items.some(i=>!i.k||i.sets.some(s=>!s.k))){put('active',withKeys(a));a=active()}
+  const m=movedTo(a);if(!m||m.has!==entered(a))return;
   put('active',null);follow();closeAll();if(!dlg.hidden)closeDlg();toast(`${a.name} is now open on your other device`);
 }
+// Finished copies of one workout become a single one in history. Nothing is dropped: see combineWorkouts.
+// Every device does this the same way, so it does not matter which one gets there first.
+function reconcile(){
+  const by=new Map();for(const w of realWorkouts())by.set(rootOf(w),[...(by.get(rootOf(w))||[]),w]);
+  let msg='';const a=active();
+  for(const l of by.values()){
+    if(l.length<2||(a?.edit&&l.some(w=>w.id===a.id)))continue; // being edited here: wait until it is saved
+    l.sort((x,y)=>x.id<y.id?-1:1);const w={...l.reduce(combineWorkouts),joined:1};put(w.id,w);
+    for(const x of l.slice(1)){put(x.id,null);for(const s of ui.stack)if(s.type==='detail'&&s.id===x.id)s.id=w.id}
+    const n=nAlt(w);msg=`${w.name} was finished on two devices. It is now one workout${n?` with ${plural(n,'set')} to check`:''}.`;
+  }
+  return msg;
+}
+const nAlt=w=>w.items.reduce((a,i)=>a+i.sets.filter(s=>s.alt).length,0);
 const nLogged=a=>build(a).items.reduce((k,i)=>k+i.sets.length,0);
 const elseCard=()=>elsewhere().map(({k,v})=>`<div class="else"><div><b>${esc(v.name)} is open on another device</b><span class="mute">${plural(nLogged(v),'logged set')}, started ${lago(v.start)}. It stays safe there.</span></div><button class="btn alt" data-a="take" data-v="${esc(k)}">Continue here</button></div>`).join('');
 function put(id,v){Store.put(id,v);cache=null;saveNote()}
@@ -81,7 +97,7 @@ let toastT;function toast(msg,undo){const t=$('#toast');t.textContent='';t.appen
 /* ---------- drawing ---------- */
 const TABS=[['home','Home',ico.home],['workout','Workout',ico.lift],['coach','Coach',ico.coach]];
 function render(){
-  settle();
+  settle();keepPlace();
   const y=view.scrollTop,same=view.dataset.tab===ui.tab;
   $('#nav').innerHTML=TABS.map(([id,l,i])=>`<button data-a="tab" data-v="${id}" ${ui.tab===id?'aria-current="page"':''}>${i}<span>${l}</span>${id==='workout'&&active()?.items.length?'<i class="live" aria-label="In progress"></i>':''}</button>`).join('');
   view.innerHTML={home,workout,coach}[ui.tab]();
@@ -153,14 +169,21 @@ function home(){
   <button class="li" data-a="day" data-v="${esc(d.id)}"><span class="grow"><b>Workout variations</b><span class="mute">Edit ${esc(d.name)} or add your own version</span></span>${ico.next}</button>
   <button class="li" data-a="splits"><span class="grow"><b>Training splits</b><span class="mute">Switch, customize or build one</span></span>${ico.next}</button></section>`;
 }
-function wrow(w){const n=workoutPRs(all(),w,isBW).length;return`<button class="li" data-a="wo" data-v="${esc(w.id)}"><span class="grow"><b>${esc(w.name)}${w.demo?' <span class="mute" style="font-weight:500">sample</span>':''}</b><span class="mute">${ago(w.start)}, ${plural(nSets(w),'set')}, ${mins(w.dur)}</span></span>${n?`<span class="pr">${plural(n,'PR')}</span>`:''}${ico.next}</button>`}
+function wrow(w){const n=workoutPRs(all(),w,isBW).length;return`<button class="li" data-a="wo" data-v="${esc(w.id)}"><span class="grow"><b>${esc(w.name)}${w.demo?' <span class="mute" style="font-weight:500">sample</span>':''}</b><span class="mute">${ago(w.start)}, ${plural(nSets(w),'set')}, ${mins(w.dur)}</span></span>${nAlt(w)?`<span class="pr chk">Check ${plural(nAlt(w),'set')}</span>`:n?`<span class="pr">${plural(n,'PR')}</span>`:''}${ico.next}</button>`}
 
 /* workout tab */
 function hist(ex,a=active()){return sessions(all(),ex,a?{before:a.start,not:a.id}:{})}
+// Last time for this block: the 2nd bench block looks at earlier 2nd bench blocks. If there are none, the closest
+// earlier block is used and n differs from block, so the screen can say so.
+function blockHist(it,a=active()){
+  const same=a.items.filter(q=>q.ex===it.ex),block=it.n??Math.max(0,same.findIndex(q=>q===it||(it.k&&q.k===it.k)));
+  for(let n=block;n>=0;n--){const h=sessions(all(),it.ex,{before:a.start,not:a.id,block:n});if(h.length&&(n===0||!h[0].demo))return{h,n,block}}
+  return{h:[],n:block,block};
+}
 const num=v=>{const n=parseFloat(String(v).replace(',','.'));return Number.isFinite(n)&&n>=0?n:null};
 // Grey numbers shown in empty boxes: last session's set, or this session's weight if it was changed.
 function ghost(it,si){
-  const h=hist(it.ex)[0]?.sets||[],s=it.sets[si],pick=t=>h.filter(x=>t?x.t==='warm':isWork(x));
+  const h=blockHist(it).h[0]?.sets||[],s=it.sets[si],pick=t=>h.filter(x=>t?x.t==='warm':isWork(x));
   if(s.t==='warm'){const wi=it.sets.slice(0,si).filter(x=>x.t==='warm').length,p=pick(true)[wi];if(p)return{w:p.w,r:p.r,prev:p};const top=pick(false)[0]?.w;return top?{w:Math.round(top*[.5,.7,.85][Math.min(wi,2)]/5)*5,r:[10,5,3][Math.min(wi,2)]}:{w:null,r:10}}
   const k=it.sets.slice(0,si).filter(isWork).length,H=pick(false),p=H[k],before=it.sets.slice(0,si).filter(isWork).at(-1),bg=before&&ghost(it,it.sets.indexOf(before));
   const bw=before&&num(before.w),changed=bw!=null&&bw!==H[k-1]?.w;
@@ -181,18 +204,18 @@ function workout(){
   const a=active();if(!a)return idle();
   const W=a.items.flatMap(i=>i.sets.filter(isWork)),n=W.filter(s=>s.done).length,X=openX(a),all0=W.length&&!a.items.some(left0);
   return`<header class="whead"><div class="grow"><h2>${esc(a.name)}</h2><p class="mute num"><span id="clock">${clockTxt(a)}</span>${W.length?`<span>${n} of ${plural(W.length,'set')}</span>`:''}<span id="sv" class="${saveText()==='Saved'?'':'danger'}">${saveText()}</span></p></div><button class="btn ${all0?'':'alt'}" data-a="finish">${a.edit?'Save':'Finish'}</button><div class="prog"><i style="width:${W.length?n/W.length*100:0}%"></i></div></header>
-  ${movedTo(a)?`<div class="pad" style="padding-bottom:0"><div class="else"><div><b>This was continued on another device</b><span class="mute">This device has entries that never reached it. Keep this copy to save it as a separate workout.</span></div><div class="row"><button class="btn alt" data-a="dropCopy">Drop this copy</button><button class="btn" data-a="keepCopy">Keep this copy</button></div></div></div>`:''}
+  ${movedTo(a)?`<div class="pad" style="padding-bottom:0"><div class="else"><div><b>This was continued on another device</b><span class="mute">This device has entries that never reached it. Keep going here and both copies become one workout when you finish.</span></div><div class="row"><button class="btn alt" data-a="dropCopy">Drop this copy</button><button class="btn" data-a="keepCopy">Keep going here</button></div></div></div>`:''}
   ${a.items.map((it,x)=>exBlock(it,x,x===X)).join('')||`<div class="pad gap8" style="padding-bottom:0"><h1>Nothing here yet</h1><p class="mute">Add your first exercise, or start ${esc(nextDay().name)} from your split instead.</p></div>`}
   <div class="pad gap8">${all0&&!a.edit?'<button class="btn" data-a="finish">Finish workout</button>':''}<button class="btn ${a.items.length?'alt':''}" data-a="pick" data-v="active">${ico.plus} Add exercise</button>${a.items.length?'':`<button class="btn alt" data-a="startNext">Start ${esc(nextDay().name)}</button>`}<button class="link danger" style="justify-content:center" data-a="discard">${a.edit?'Cancel editing':'Discard workout'}</button></div>`;
 }
 function exBlock(it,x,op){
-  const e=EX(it.ex),h=hist(it.ex),rec=records(h),done=it.sets.filter(s=>s.done),wk=it.sets.filter(isWork),wd=wk.filter(s=>s.done),full=wk.length&&!left0(it);
+  const e=EX(it.ex),B=blockHist(it),h=B.h,rec=records(hist(it.ex)),done=it.sets.filter(s=>s.done),wk=it.sets.filter(isWork),wd=wk.filter(s=>s.done),full=wk.length&&!left0(it);
   const sub=done.length?`${wd.length} of ${plural(wk.length,'set')} done${wd.length?', '+wd.map(s=>setTxt({w:num(s.w)??0,r:num(s.r)??0},it.ex)).join(', '):''}`:`${dose(it.t)} at ${it.t.rir} RIR`;
   const head=`<div class="exh"><button class="exname" data-a="toggleEx" data-x="${x}" aria-expanded="${op}"><span class="dot ${full?'full':''}">${full?ico.ck:''}</span><span class="grow"><b>${esc(e.name)}</b><span class="mute num">${sub}</span></span></button><button class="ic" data-a="exMenu" data-x="${x}" aria-label="More for ${esc(e.name)}">${ico.more}</button></div>`;
   if(!op)return`<section class="ex" data-x="${x}">${head}</section>`;
   const S=openS(it);let grp='';
   return`<section class="ex open" data-x="${x}">${head}
-  <p class="tip">${esc(suggest(h,it.t,a_unit(),e.equip))}</p>
+  <p class="tip">${h.length&&B.n!==B.block?'First time doing this exercise again later in a workout. The numbers shown are from your earlier block.':esc(suggest(h,it.t,a_unit(),e.equip))}</p>
   ${it.sets.map((s,i)=>{const g=ghost(it,i),k=x+'-'+i,ty=s.t==='warm'?'Warm-up':'Working sets',lab=setLab(it,i),hd=ty===grp?'':`<div class="grp"><b>${grp=ty}</b>${i===0?`<span>${h[0]?(h[0].demo?'Sample':ago(h[0].date)):'Last'}</span><span>RIR</span>`:''}</div>`;
     if(i===S)return hd+focus(it,x,i,g,lab);
     const pr=logged(s)&&setPR(rec,{t:s.t,w:num(s.w)??0,r:num(s.r)},isBW(it.ex));
@@ -253,6 +276,12 @@ async function ask(text){
 }
 
 /* ---------- sheets ---------- */
+// One set with different numbers from two devices. All versions are stored until one is picked.
+function altCard(it,x,i){
+  const s=it.sets[i],l=[s,...s.alt],D=`data-a="pickAlt" data-x="${x}" data-s="${i}"`,full=l.some((q,n)=>l.findIndex(z=>z.w===q.w&&z.r===q.r)!==n);
+  const lab=q=>setTxt(q,it.ex)+(full&&tagTxt(q)?', '+tagTxt(q):'');
+  return`<div class="loose alt2"><div><b>${setName(it,i)} was logged differently on each device</b><span class="mute">Pick the right one, or keep both if you did both. Until then ${lab(s)} counts.</span></div><div class="row wrap">${l.map((q,n)=>`<button class="chip num" ${D} data-v="${n}">${lab(q)}</button>`).join('')}<button class="chip" ${D} data-v="all">Keep ${l.length>2?'all':'both'}</button></div></div>`;
+}
 const stepper=(l,v,f,i)=>`<div class="step"><span>${l}</span><div><button data-a="step" data-f="${f}" data-n="${i}" data-v="-1" aria-label="Less: ${l}">−</button><output class="num">${v}</output><button data-a="step" data-f="${f}" data-n="${i}" data-v="1" aria-label="More: ${l}">+</button></div></div>`;
 const iname=i=>i.ex?EX(i.ex).name:i.name;
 const srcDay=s=>{const sp=splits().find(x=>x.id===s.split);return sp?.days.find(d=>d.id===s.day)};
@@ -287,8 +316,8 @@ const SHEETS={
   history(){return{title:'All workouts',body:all().slice(0,s_limit()).map(wrow).join('')+(all().length>s_limit()?'<button class="btn alt" data-a="more">Show more</button>':'')}},
   detail(s){
     const w=all().find(x=>x.id===s.id);if(!w)return{title:'Workout',body:''};const prs=workoutPRs(all(),w,isBW);
-    return{title:w.name,body:`<div class="stack"><p class="mute">${new Date(w.start).toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})}${w.demo?', sample workout':''}</p><div class="recs"><div><b class="num">${nSets(w)}</b><span>working sets</span></div><div><b class="num">${big(vol(w))} ${unit()}</b><span>working volume</span></div></div>${w.note?`<p class="big">${esc(w.note)}</p>`:''}
-    <div>${w.items.map(i=>{const p=prs.find(q=>q.ex===i.ex);return`<div class="li" style="display:block"><button data-a="exd" data-v="${esc(i.ex)}" style="text-align:left;min-height:36px"><b>${esc(EX(i.ex).name)}</b></button>${p?`<div>${p.kinds.map(k=>`<span class="pr">${k}</span>`).join(' ')}</div>`:''}${i.sets.map(q=>`<div class="row sp small num"><span>${setTxt(q,i.ex)}</span><span class="mute">${tagTxt(q)}</span></div>`).join('')}</div>`}).join('')}</div>${w.demo?'':`<div class="row sp"><button class="link" data-a="editWo">Edit workout</button><button class="link danger" data-a="rmWo">Delete workout</button></div>`}</div>`,foot:'<button class="btn" data-a="repeat">Do this workout again</button>'};
+    return{title:w.name,body:`<div class="stack"><p class="mute">${new Date(w.start).toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})}${w.demo?', sample workout':''}</p><div class="recs"><div><b class="num">${nSets(w)}</b><span>working sets</span></div><div><b class="num">${big(vol(w))} ${unit()}</b><span>working volume</span></div></div>${w.joined?`<p class="note">This was saved on two devices, so both copies were combined into one workout. Every logged set is here.${nAlt(w)?` ${plural(nAlt(w),'set')} below ${nAlt(w)===1?'needs':'need'} your choice.`:''}</p>`:''}${w.note?`<p class="big">${esc(w.note)}</p>`:''}
+    <div>${w.items.map((i,x)=>{const p=w.items.findIndex(q=>q.ex===i.ex)===x&&prs.find(q=>q.ex===i.ex);return`<div class="li" style="display:block"><button data-a="exd" data-v="${esc(i.ex)}" style="text-align:left;min-height:36px"><b>${esc(EX(i.ex).name)}</b></button>${p?`<div>${p.kinds.map(k=>`<span class="pr">${k}</span>`).join(' ')}</div>`:''}${i.sets.map((q,n)=>q.alt?altCard(i,x,n):`<div class="row sp small num"><span>${setTxt(q,i.ex)}</span><span class="mute">${tagTxt(q)}</span></div>`).join('')}</div>`}).join('')}</div>${w.demo?'':`<div class="row sp"><button class="link" data-a="editWo">Edit workout</button><button class="link danger" data-a="rmWo">Delete workout</button></div>`}</div>`,foot:'<button class="btn" data-a="repeat">Do this workout again</button>'};
   },
   finish(s){
     const a=active();if(!a)return{title:'Finish',body:''};const inc=s.inc=s.inc||{},L=loose(a),w=build(taken(a,inc)),open=a.items.reduce((n,i)=>n+i.sets.filter(x=>!logged(x)).length,0)-L.length,prs=workoutPRs(all(),toUnit(w),isBW);
@@ -321,7 +350,7 @@ const setName=(it,i)=>({warm:'Warm-up set',work:`Set ${setLab(it,i)}`,drop:'Drop
 function oddSet(a,x,i,w,r){
   const it=a.items[x],s=it.sets[i];if(s.ok===w+'x'+r)return null;
   const past=sessions(all().filter(q=>!q.demo),it.ex,{before:a.start,not:a.id}).flatMap(q=>q.sets.filter(isWork)).map(q=>({w:cv(q.w,unit(),a.unit),r:q.r}));
-  const now=it.sets.filter((q,j)=>j!==i&&logged(q)).map(q=>({w:num(q.w)??0,r:num(q.r)}));
+  const now=a.items.filter(q=>q.ex===it.ex).flatMap(q=>q.sets).filter(q=>q!==s&&logged(q)).map(q=>({w:num(q.w)??0,r:num(q.r)}));
   return unusual({t:s.t,w,r},past,now,a.unit,EX(it.ex).equip);
 }
 const odds=a=>a.items.flatMap((it,x)=>it.sets.flatMap((s,i)=>{if(!logged(s))return[];const w=num(s.w)??0,r=Math.round(num(s.r)),o=oddSet(a,x,i,w,r);return o?[{x,i,w,r,ex:it.ex,...o}]:[]}));
@@ -339,8 +368,8 @@ const looseList=(a,L,inc)=>`<div class="gap8"><h2>Entered but not logged</h2><p 
   return`<div class="loose"><div><b>${esc(EX(it.ex).name)}</b><span class="num">${setName(it,l.i)}: ${v}</span></div><div class="row">${l.need?`<button class="chip" data-a="fillSet" ${D} data-f="${l.need}">Add ${l.need==='w'?'weight':'reps'}</button>`:`<button class="chip" data-a="inc" data-k="${l.k}" data-v="1" aria-pressed="${yes}">Include</button>`}<button class="chip" data-a="inc" data-k="${l.k}" data-v="0" aria-pressed="${no}">Discard</button></div></div>`}).join('')}</div>`;
 
 /* ---------- workout actions ---------- */
-const blank=t=>({t,w:'',r:'',rir:null,fail:false,done:false});
-const mkItem=i=>({ex:i.ex,t:{sets:i.sets,lo:i.lo,hi:i.hi,rest:i.rest,rir:i.rir},sets:Array.from({length:i.sets},()=>blank('work'))});
+const blank=t=>({k:newKey(),t,w:'',r:'',rir:null,fail:false,done:false});
+const mkItem=i=>({k:newKey(),ex:i.ex,t:{sets:i.sets,lo:i.lo,hi:i.hi,rest:i.rest,rir:i.rir},sets:Array.from({length:i.sets},()=>blank('work'))});
 const exItem=id=>{const e=EX(id),p=planFor(id);return p?{...p}:{ex:id,sets:3,lo:e.cat==='Compound'?6:10,hi:e.cat==='Compound'?10:15,rir:e.cat==='Compound'?2:1,rest:e.rest}};
 // Exercises the coach proposed that are not in the library yet are added to it here.
 function materialize(items){
@@ -351,7 +380,7 @@ function materialize(items){
 }
 function start(name,items,rot){
   const a=active(),n=a?nLogged(a):0,k=a?loose(a).length:0;name=name||'Workout';
-  const go=()=>{put('active',{id:'w-'+uid(),name,start:Date.now(),unit:unit(),rot:rot||null,items:materialize(items).map(mkItem)});show()};
+  const go=()=>{put('active',{id:'w-'+uid(),dev:Store.dev,name,start:Date.now(),unit:unit(),rot:rot||null,items:materialize(items).map(mkItem)});show()};
   const show=()=>{closeAll();ui.tab='workout';follow();render();view.scrollTop=0};
   if(!a||(!a.items.length&&!a.edit)){ // an empty workout has nothing to lose
     const o=elsewhere().find(({v})=>Date.now()-(v.last||v.start)<DAY/2);if(!o)return go();
@@ -365,16 +394,19 @@ function start(name,items,rot){
 }
 // Files the open workout under history, moves the split on if it was the next day, and returns the message to show.
 function saveActive(){
-  const a=active(),w=build(a);if(!a.edit&&Store.docs[w.id]?.v)w.id='w-'+uid(); // never replace a workout another device already saved
+  const a=active(),w=build(a);
+  // Only the device that started a workout may save it under its own id, and only once. Any other copy gets a new id.
+  if(!a.edit&&(a.dev!==Store.dev||Store.docs[w.id])){w.root=rootOf(a);w.id='w-'+uid()}
   put(w.id,w);let msg='Workout saved';
   const s=a.rot&&!a.edit&&splits().find(x=>x.id===a.rot.split);
   if(s&&nextDay(s).id===a.rot.day){const n=s.days[(s.days.findIndex(d=>d.id===a.rot.day)+1)%s.days.length];put('rotation',{...rotation(),next:{...rotation().next,[s.id]:n.id}});if(s.id===curSplit().id)msg+=`. Next up: ${n.name}`}
-  put('active',null);return msg;
+  put('active',null);return reconcile()||msg;
 }
 function mut(fn,draw=true){const a=clone(active());fn(a);put('active',a);if(draw)render()}
+const blockNo=(a,i,x)=>i.n!=null?{n:i.n}:a.items.filter(q=>q.ex===i.ex).length>1?{n:a.items.slice(0,x).filter(q=>q.ex===i.ex).length}:{};
 function build(a){
-  return{id:a.id,name:a.name,start:a.start,dur:a.dur??Math.min(6*3600,Math.round(((a.last&&Date.now()-a.last>27e5?a.last:Date.now())-a.start)/1000)) /* left open for hours: count to the last set */,unit:a.unit,note:a.note||'',rot:a.rot||null,
-    items:a.items.map(i=>({ex:i.ex,sets:i.sets.filter(logged).map(s=>({t:s.t,w:num(s.w)??0,r:Math.round(num(s.r)),rir:s.t==='warm'?null:s.rir,fail:s.fail}))})).filter(i=>i.sets.length)};
+  return{id:a.id,name:a.name,start:a.start,dur:a.dur??Math.min(6*3600,Math.round(((a.last&&Date.now()-a.last>27e5?a.last:Date.now())-a.start)/1000)) /* left open for hours: count to the last set */,unit:a.unit,note:a.note||'',rot:a.rot||null,...(a.root?{root:a.root}:{}),...(a.joined?{joined:1}:{}),
+    items:a.items.map((i,x)=>({k:i.k,ex:i.ex,...blockNo(a,i,x),sets:i.sets.filter(logged).map(s=>({k:s.k,...(s.alt?{alt:s.alt}:{}),t:s.t,w:num(s.w)??0,r:Math.round(num(s.r)),rir:s.t==='warm'?null:s.rir,fail:s.fail}))})).filter(i=>i.sets.length)};
 }
 const toUnit=w=>w.unit===unit()?w:{...w,items:w.items.map(i=>({...i,sets:i.sets.map(s=>({...s,w:cv(s.w,w.unit,unit())}))}))};
 function planSheet(src,name,items,vname){open({type:'plan',src,name,vname,items:clone(items),open:null,dirty:false})}
@@ -493,18 +525,22 @@ const A={
   take(d){
     const o=elsewhere().find(o=>o.k===d.v);if(!o){render();return toast('That workout is no longer open there')}
     if(active()?.items.length)return toast('Finish your current workout first');
-    // A new id, so the two copies can never replace each other in history.
-    const v=clone(o.v);v.id='w-'+uid();put('active',v);put('moved-'+o.v.id,{to:v.id,has:entered(o.v)});if(o.k==='active-old')put('active-old',null);
+    // A new id, so the two copies can never replace each other. The shared root lets them be combined once finished.
+    const v=withKeys(o.v);v.root=rootOf(v);v.id='w-'+uid();v.dev=Store.dev;put('active',v);put('moved-'+o.v.id,{to:v.id,has:entered(o.v)});if(o.k==='active-old')put('active-old',null);
     closeAll();ui.tab='workout';follow();render();view.scrollTop=0;Store.later(50);toast('Continuing here')},
-  keepCopy(){mut(a=>{a.id='w-'+uid()});toast('Kept as a separate workout')},
+  keepCopy(){mut(a=>{a.root=rootOf(a);a.id='w-'+uid();a.dev=Store.dev});toast('Kept. Both copies will be combined.')},
   dropCopy(){const old=active();put('active',null);follow();render();toast('Copy dropped',()=>{put('active',old);render()})},
   // past workouts
   rmWo(){
     const id=cur().id,old=Store.docs[id].v;if(!old)return back();
     dialog(`Delete ${old.name}?`,`${new Date(old.start).toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})}, ${plural(nSets(old),'working set')}. It will be removed from your history and records on all your devices.`,
       [['Keep workout',()=>{},'main'],['Delete workout',()=>{put(id,null);back();toast('Workout deleted',()=>{put(id,old);render()})},'danger']])},
-  editWo(){const w=Store.docs[cur().id].v;if(active()?.items.length)return toast('Finish your current workout first');follow();ui.x=0;
-    put('active',{id:w.id,name:w.name,start:w.start,dur:w.dur,unit:w.unit,note:w.note,rot:w.rot,edit:true,items:w.items.map(i=>({ex:i.ex,t:(({sets,lo,hi,rest,rir})=>({sets,lo,hi,rest,rir}))(exItem(i.ex)),sets:i.sets.map(s=>({...s,w:String(s.w),r:String(s.r),done:true,ok:s.w+'x'+s.r}))}))});closeAll();ui.tab='workout';render()},
+  pickAlt(d){
+    const id=cur().id,old=Store.docs[id].v,w=clone(old),l=w.items[d.x].sets,s=l[d.s],{alt,...main}=s;if(!alt)return sheet();
+    if(d.v==='all')l.splice(d.s,1,main,...alt.map(q=>({k:newKey(),...q})));else l[d.s]=+d.v?{...main,...alt[d.v-1]}:main;
+    put(id,w);render();toast(d.v==='all'?'Kept as separate sets':'Set updated',()=>{put(id,old);render()})},
+  editWo(){const w=withKeys(Store.docs[cur().id].v);if(active()?.items.length)return toast('Finish your current workout first');follow();ui.x=0;
+    put('active',{id:w.id,name:w.name,start:w.start,dur:w.dur,unit:w.unit,note:w.note,rot:w.rot,root:w.root,joined:w.joined,edit:true,items:w.items.map(i=>({k:i.k,n:i.n,ex:i.ex,t:(({sets,lo,hi,rest,rir})=>({sets,lo,hi,rest,rir}))(exItem(i.ex)),sets:i.sets.map(s=>({...s,w:String(s.w),r:String(s.r),done:true,ok:s.w+'x'+s.r}))}))});closeAll();ui.tab='workout';render()},
   repeat(){const w=all().find(x=>x.id===cur().id);planSheet({},w.name,w.items.map(i=>({...exItem(i.ex),sets:i.sets.filter(isWork).length||1})))},
   // library
   pick(d){open({type:'library',pick:d.v})},
@@ -585,15 +621,25 @@ function refreshRows(x){const it=active()?.items[x];it?.sets.forEach((_,i)=>{con
 document.addEventListener('change',e=>{if(e.target.matches?.('.focus input'))refreshRows(+e.target.dataset.x)});
 
 /* ---------- start ---------- */
+// Which exercise and set were open, kept on this device only, so a refresh returns to the same spot.
+const PLACE='optimal.place';let place='';
+function keepPlace(){const a=active(),p=a?JSON.stringify({id:a.id,x:ui.x,s:ui.s}):'';if(p!==place)try{localStorage.setItem(PLACE,place=p)}catch{}}
+function resume(){
+  const a=active();if(!a?.items.length)return false;
+  ui.tab='workout';try{const p=JSON.parse(localStorage.getItem(PLACE)||'{}');if(p.id===a.id&&p.x>=0&&a.items[p.x]){ui.x=p.x;ui.s=p.s}}catch{}
+  return true;
+}
 let booted=false;
 function go(){booted=true;render()}
 function boot(d){
   if(d?.ui)ui={...ui,...d.ui,stack:(d.ui.stack||[]).filter(s=>SHEETS[s.type])};
-  Store.load();
-  Store.onRemote=()=>{cache=null;const f=document.activeElement;if(booted&&f?.matches?.('input,textarea,select'))return;go()};
+  Store.load();Store.clash=combineWorkouts;
+  const back=!d?.ui&&resume();
+  Store.onRemote=()=>{cache=null;const said=reconcile();if(said)setTimeout(()=>toast(said));const f=document.activeElement;if(booted&&f?.matches?.('input,textarea,select'))return;go()};
   Store.onStatus=()=>{saveNote();if(cur()?.type==='settings'&&!document.activeElement?.matches?.('input,textarea,select'))sheet()};
-  if(!Store.fresh||!window.claude?.use)go();else setTimeout(()=>{if(!booted)go()},10000);
+  if(!Store.fresh||!window.claude?.use){go();if(back)$('.ex.open')?.scrollIntoView({block:'start'})}else setTimeout(()=>{if(!booted)go()},10000);
   Store.connect();
 }
+if($('#font'))$('#font').media='all'; // loaded without holding up the app when the connection is poor
 window.claude?.hot?.snapshot?.(()=>({ui:clone(ui)}));
 if(window.claude?.hot?.ready)window.claude.hot.ready(boot);else boot(window.claude?.hot?.data);

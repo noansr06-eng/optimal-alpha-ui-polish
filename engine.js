@@ -14,8 +14,12 @@ function demoWorkouts(anchor){
       return{t:warm?'warm':'work',w,r,rir:rir==null?null:+rir,fail:false}})}))}});
 }
 // Sessions of one exercise, newest first. Real sessions replace sample ones as soon as there is one.
-function sessions(all,ex,{before=Infinity,not}={}){
-  const l=[];for(const w of all)if(w.id!==not&&w.start<before)for(const it of w.items)if(it.ex===ex&&it.sets.some(isWork))l.push({id:w.id,date:w.start,demo:!!w.demo,sets:it.sets});
+// An exercise can appear in several blocks of a workout. By default they count as one session; block picks the 1st (0),
+// 2nd (1)... block only. A saved block keeps its number in n, because an earlier block may have been skipped that day.
+function sessions(all,ex,{before=Infinity,not,block}={}){
+  const l=[];for(const w of all)if(w.id!==not&&w.start<before){
+    let its=w.items.filter(it=>it.ex===ex&&it.sets.some(isWork));if(block!=null)its=its.filter((it,j)=>(it.n??j)===block);
+    if(its.length)l.push({id:w.id,date:w.start,demo:!!w.demo,sets:its.flatMap(it=>it.sets)})}
   const real=l.filter(s=>!s.demo);return(real.length?real:l).sort((a,b)=>b.date-a.date);
 }
 function records(ss){
@@ -37,8 +41,8 @@ function setPR(rec,s,bw){
   return null;
 }
 function workoutPRs(all,w,bw){
-  const out=[];for(const it of w.items){
-    const ss=sessions(all,it.ex,{before:w.start,not:w.id});if(!ss.length)continue;
+  const out=[];for(const ex of new Set(w.items.map(i=>i.ex))){
+    const it={ex,sets:w.items.filter(i=>i.ex===ex).flatMap(i=>i.sets)},ss=sessions(all,it.ex,{before:w.start,not:w.id});if(!ss.length)continue;
     const rec=records(ss),kinds=new Set();
     for(const s of it.sets){const k=setPR(rec,s,bw(it.ex));if(k)kinds.add(k)}
     if(rec.vol&&volume(it.sets)>rec.vol.v)kinds.add('Most volume in a session');
@@ -82,4 +86,33 @@ function unusual(s,past,now,unit,equip){
   if(s.t==='work'&&s.w<was*.35&&was-s.w>step&&!seen.some(x=>x.w<=s.w))return{f:'w',why:`You have logged up to ${was} ${unit} on it.`};
   if(s.r>most&&(s.r>50||(most&&s.r>25&&s.r>most*2)))return{f:'r',why:most?`The most reps you have logged on it is ${most}.`:'That is a lot of reps for one set.'};
   return null;
+}
+
+/* ---------- two copies of one workout ---------- */
+// Blocks and sets carry a key (k) from the moment they are planned, so the same set can be recognised in both copies.
+// Older data has none: its position is used instead.
+const newKey=()=>Math.random().toString(36).slice(2,8);
+const withKeys=w=>{const c=JSON.parse(JSON.stringify(w));c.items.forEach((it,x)=>{it.k=it.k??'p'+x;it.sets.forEach((s,i)=>{s.k=s.k??'p'+i})});return c};
+// Everything in either list, in planned order: what only b has goes in front of the next thing both share.
+function mergeList(a,b,key,join){
+  const out=[...a];b.forEach((y,j)=>{const i=out.findIndex(x=>key(x)===key(y));if(i>=0){out[i]=join(out[i],y);return}
+    const next=b.slice(j+1).map(z=>out.findIndex(x=>key(x)===key(z))).find(n=>n>=0);out.splice(next??out.length,0,y)});
+  return out;
+}
+// The same set logged on both. Equal numbers are one set; different ones are all kept in alt until the lifter chooses.
+function mergeSet(a,b){
+  const rated=s=>s.rir!=null||s.fail,vals=s=>[{t:s.t,w:s.w,r:s.r,rir:s.rir??null,fail:!!s.fail},...(s.alt||[])],list=vals(a);
+  for(const v of vals(b)){
+    const i=list.findIndex(x=>x.t===v.t&&x.w===v.w&&x.r===v.r&&(!rated(x)||!rated(v)||(x.rir===v.rir&&x.fail===v.fail)));
+    if(i<0)list.push(v);else if(!rated(list[i]))list[i]=v}
+  const{alt,...o}=a;return{...o,...list[0],...(list.length>1?{alt:list.slice(1)}:{})};
+}
+function combineWorkouts(a,b){
+  if(!a||!b)return a||b||null;
+  const p=withKeys(a),q=withKeys(b);
+  if(q.unit!==p.unit)for(const it of q.items)for(const s of it.sets)for(const v of[s,...(s.alt||[])])v.w=cv(v.w,q.unit,p.unit);
+  const items=mergeList(p.items,q.items,i=>i.k+'|'+i.ex,(x,y)=>({...x,sets:mergeList(x.sets,y.sets,s=>s.k,mergeSet)}));
+  const m=p.note||'',n=q.note||'',start=Math.min(p.start,q.start),out={...a,start,dur:Math.max(p.start+p.dur*1000,q.start+q.dur*1000)/1000-start/1000,note:m.includes(n)?m:n.includes(m)?n:m+'\n'+n};
+  if(JSON.stringify(items)===JSON.stringify(p.items)&&out.dur===a.dur&&out.note===m&&start===a.start)return a;
+  return{...out,items,...(JSON.stringify(items)===JSON.stringify(p.items)&&!a.joined?{}:{joined:1})};
 }
