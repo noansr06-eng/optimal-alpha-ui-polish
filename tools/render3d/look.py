@@ -21,7 +21,7 @@ def mats():
         return x.outputs[2]
     k=M['cloth']; ks=k
     c=mix(hexc(SK),hexc('#d98f74'),ramp(at('m2'),.3,.6)); c=mix(c,hexc(HOT),ramp(at('m1'),.32,.6)); nt.links.new(c,b.inputs['Base Color'])
-    nt=k.node_tree; b=nt.nodes['Principled BSDF']; c=mix(hexc('#23302d'),hexc('#7d5a4b'),ramp(at('m2'),.3,.6)); c=mix(c,hexc('#e8472b'),ramp(at('m1'),.32,.6)); nt.links.new(c,b.inputs['Base Color'])
+    nt=k.node_tree; b=nt.nodes['Principled BSDF']; c=mix(hexc('#23302d'),hexc('#5e2c25'),ramp(at('m2'),.3,.6)); c=mix(c,hexc('#e8472b'),ramp(at('m1'),.32,.6)); nt.links.new(c,b.inputs['Base Color'])
     return M
 def camera(p,t,l=60,ortho=None,shift=(0,0)):
     sc=bpy.context.scene; c=sc.camera

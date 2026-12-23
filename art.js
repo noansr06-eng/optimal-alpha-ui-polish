@@ -207,24 +207,38 @@ const SYMBOL={
  'Smith machine':'<path d="M9 5v30M31 5v30M4 18h32M14 12v12M26 12v12"/>',Bodyweight:'<circle cx="20" cy="9" r="4"/><path d="M20 14v11M10 17h20M20 25l-6 10M20 25l6 10"/>'};
 const symbol=e=>`<svg class="art sym" viewBox="0 0 40 40" aria-hidden="true">${SYMBOL[e.equip]||SYMBOL.Barbell}</svg>`;
 const wrap=(vb,body)=>`<svg class="art" viewBox="${vb.map(f1).join(' ')}" aria-hidden="true">${body}</svg>`;
+// Rendered 3D pictures, id: number of movement frames. Files in pics/: <id>-t square for lists, <id> large, <id>-0… start to end.
+// An exercise that is not listed here, or whose muscle was changed by the lifter, keeps its drawing.
+const PICS={'incline-db':8,'chest-press':8,'cable-fly':8,'cable-lateral':10,'oh-ext':8,pulldown:8,'cs-row':10,pullover:8,'rear-fly':8,'incline-curl':8,hack:8,rdl:8,'leg-ext':8,'seated-curl':8,'stand-calf':8,bench:8,squat:8,'db-lateral':8,'cable-curl':8,hammer:8,pushdown:8,'db-ohp':8,'leg-press':8};
+const is3d=e=>!!PICS[e.id]&&has(e)&&LIBRARY.find(x=>x.id===e.id).muscle===e.muscle;
+const img=(f,id,c='')=>`<img class="art ${c}" src="pics/${f}.webp" data-ex="${id}" alt="" draggable="false" decoding="async">`;
 // Square picture for lists, framed around what is drawn.
-const thumb=e=>has(e)?keep(key(e),()=>{const body=frameOf(e,STILL[e.id]??.5),[a,b,c,d]=box,s=Math.max(c-a,d-b)+12;return wrap([(a+c)/2-s/2,(b+d)/2-s/2,s,s],body)}):symbol(e);
+const thumb=e=>is3d(e)?img(e.id+'-t',e.id,'p3'):draw(e);
+const draw=e=>has(e)?keep(key(e),()=>{const body=frameOf(e,STILL[e.id]??.5),[a,b,c,d]=box,s=Math.max(c-a,d-b)+12;return wrap([(a+c)/2-s/2,(b+d)/2-s/2,s,s],body)}):symbol(e);
 // Every step of one repetition, drawn once and replayed. Same frame throughout, so nothing jumps.
 const STEPS=28;
 const reel=e=>keep('r'+key(e),()=>{let b=[999,999,-999,-999];const fs=Array.from({length:STEPS+1},(_,i)=>{const s=frameOf(e,i/STEPS);b=[Math.min(b[0],box[0]),Math.min(b[1],box[1]),Math.max(b[2],box[2]),Math.max(b[3],box[3])];return s});
   const h=b[3]-b[1]+20,w=Math.max(b[2]-b[0]+20,h*1.5),H=Math.max(h,w/1.5);return{vb:[(b[0]+b[2])/2-w/2,(b[1]+b[3])/2-H/2,w,H],fs}});
 // One rep takes 3.4 s: up, a short hold, a slower way back, a short hold.
 const phase=ms=>{const p=ms%3400/3400,e=x=>x<.5?2*x*x:1-2*(1-x)*(1-x);return p<.32?e(p/.32):p<.42?1:p<.9?1-e((p-.42)/.48):0};
-const hero=(e,ms)=>{if(!has(e))return symbol(e);const r=reel(e);return wrap(r.vb,r.fs[ms==null?Math.round((STILL[e.id]??.5)*STEPS):Math.round(phase(ms)*STEPS)])};
-const step=(e,ms)=>reel(e).fs[Math.round(phase(ms)*STEPS)];
+// A 3D exercise shows its large still until every frame has arrived, then plays them.
+const hero=(e,ms)=>{if(!is3d(e))return drawHero(e,ms);if(ms==null)return img(e.id,e.id,'p3');
+  return`<span class="art reel"><img class="on" src="pics/${e.id}.webp" data-ex="${e.id}" alt="">${Array.from({length:PICS[e.id]},(_,i)=>`<img src="pics/${e.id}-${i}.webp" alt="">`).join('')}</span>`};
+const drawHero=(e,ms)=>{if(!has(e))return symbol(e);const r=reel(e);return wrap(r.vb,r.fs[ms==null?Math.round((STILL[e.id]??.5)*STEPS):Math.round(phase(ms)*STEPS)])};
+const step=(e,ms)=>is3d(e)?String(Math.round(phase(ms)*(PICS[e.id]-1))):reel(e).fs[Math.round(phase(ms)*STEPS)];
+// Puts one step on screen: a frame is switched on, a drawing is redrawn. False means the frames are still loading.
+function show(el,e,f){
+  if(!is3d(e)||!el.classList.contains('reel')){if(!is3d(e))el.innerHTML=f;return true}
+  const l=[...el.children].slice(1);if(!l.every(i=>i.complete&&i.naturalWidth))return false;
+  el.querySelector('.on')?.classList.remove('on');l[f].classList.add('on');return true;
+}
+// Without a connection a picture may not load. The drawing is always on the device, so it takes over.
+document.addEventListener('error',x=>{const t=x.target,id=t.dataset?.ex;if(t.tagName!=='IMG'||!id)return;const e=EX(id),big=t.closest('.demo,.fig,.empty');(t.closest('.reel')||t).outerHTML=big?drawHero(e):draw(e)},true);
 // Front and back of the body. level(muscle) gives 0 to 1: how strongly it is marked.
 function body(level,label=''){
-  const ALL=['Chest','Back','Shoulders','Biceps','Triceps','Quads','Hamstrings','Glutes','Calves','Abs and core'],pose=(c,back)=>{box=[999,999,-999,-999];hot='';warm=ALL;
-    return facing({c,back,sy:52,hy:98,arms:[{p:[c-34,102],s:1},{p:[c+34,102],s:-1}],legs:legsF(c,12)}).o};
-  // Drawn muscle by muscle so that each can carry its own strength.
-  const layer=(c,back)=>{const base=(()=>{box=[999,999,-999,-999];hot='';warm=[];return facing({c,back,sy:52,hy:98,arms:[{p:[c-34,102],s:1},{p:[c+34,102],s:-1}],legs:legsF(c,12)}).o})();
-    return base+ALL.map(m=>{hot=m;warm=[];const s=facing({c,back,sy:52,hy:98,arms:[{p:[c-34,102],s:1},{p:[c+34,102],s:-1}],legs:legsF(c,12)}).o.match(/<(ellipse|circle|rect|path) class="art-hot"[^>]*>/g);const v=level(m)||0;return s?`<g class="${v?'on':'off'}" style="--v:${f1(v*100)}%">${s.join('')}</g>`:''}).join('')};
-  return`<svg class="art bodymap" viewBox="50 12 200 174" ${label?`role="img" aria-label="${label}"`:'aria-hidden="true"'}>${layer(100,false)}${layer(200,true)}</svg>`;
+  const f=(m,v)=>[0,1].map(i=>`<img src="pics/body-${m}-${i}.webp" alt="" ${v?`style="opacity:${f1(v)}"`:''}>`),b=f('base'),on=BODY.map(([m,k])=>[level(m)||0,k]).filter(q=>q[0]>0).map(([v,k])=>f(k,Math.min(1,Math.max(.3,v))));
+  return`<div class="body3" ${label?`role="img" aria-label="${label}"`:'aria-hidden="true"'}>${[0,1].map(i=>`<span>${b[i]}${on.map(q=>q[i]).join('')}</span>`).join('')}</div>`;
 }
-return{thumb,hero,step,has,body,ids:Object.keys(MOVES)};
+const BODY=[['Chest','chest'],['Back','back'],['Shoulders','shoulders'],['Biceps','biceps'],['Triceps','triceps'],['Quads','quads'],['Hamstrings','hamstrings'],['Glutes','glutes'],['Calves','calves'],['Abs and core','abs']];
+return{thumb,hero,step,show,has,is3d,body,ids:Object.keys(MOVES)};
 })();

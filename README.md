@@ -4,11 +4,12 @@ A mobile workout tracker and AI strength coach. Plain HTML, CSS and JavaScript, 
 
 | File | What it holds |
 |---|---|
-| `index.html`, `styles.css` | Page shell and the dark visual system, iPhone safe areas |
-| `fonts/` | Instrument Sans and its license |
+| `index.html`, `styles.css` | Page shell and the visual system, iPhone safe areas |
+| `fonts/` | Mona Sans and its license |
+| `pics/` | 3D exercise pictures, movement frames and the muscle map |
 | `data.js` | Exercise library, starter splits, sample history |
 | `guides.js` | Setup, steps and key cue for each library exercise |
-| `art.js` | Exercise drawings, moving demonstrations and the muscle map |
+| `art.js` | Picks the picture for each exercise, plays the movement, draws the exercises without a 3D picture |
 | `engine.js` | Reading typed numbers (`readEntry`, `ENTRY_MAX`), records, volume, 1RM estimates, progression suggestions, combining two copies of a workout |
 | `plans.js` | Daily readiness check-in and its suggestions, plan limits and checks (`PLAN_LIMITS`, `PLAN_RULES`) |
 | `store.js` | Saves on the device, then syncs to the person's Claude account. Each device writes only its own open workout; two finished copies of one workout are combined. `Store.phase()` says where the data is |
@@ -16,7 +17,7 @@ A mobile workout tracker and AI strength coach. Plain HTML, CSS and JavaScript, 
 | `progress.js` | Progress tab and charts |
 | `app.js` | The other screens and interaction |
 | `docs/DESIGN.md` | Design system: colours, type, components, how to add an exercise picture |
-| `docs/direction/` | Proposed redesign with mockups and 3D exercise pictures. Not in the app yet |
+| `docs/direction/` | The design direction the app now follows: sources, reasons, mockups |
 | `docs/CHATGPT-BRIEF.md` | Short brief for a reviewer without other context |
 | `tools/render3d/` | The 3D exercise scenes as code (Blender). Not needed to run the app |
 | `tests/` | Browser tests with a simulated account and scripted coach replies |
@@ -35,7 +36,7 @@ python3 -m http.server 8000     # then open http://localhost:8000
 
 Outside Claude, workouts are saved in that browser only, and the coach and account sync are off. This is a web app, not an iPhone installation package.
 
-To update the hosted app, publish `index.html`, `styles.css`, `fonts/` and the `.js` files in this folder (not `tests/`, `docs/`, `preview/` or `package.json`) to the OPTIMAL artifact. It uses the `db`, `sample` and `user` capabilities.
+To update the hosted app, publish `index.html`, `styles.css`, `fonts/`, `pics/` and the `.js` files in this folder (not `tests/`, `docs/`, `preview/` or `package.json`) to the OPTIMAL artifact. It uses the `db`, `sample` and `user` capabilities.
 
 ## Saving status
 

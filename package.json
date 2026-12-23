@@ -1,6 +1,6 @@
 {
   "name": "optimal",
-  "version": "0.3.0",
+  "version": "0.5.0",
   "private": true,
   "description": "OPTIMAL: a mobile workout tracker and AI strength coach. The app itself has no dependencies and no build step.",
   "engines": { "node": ">=20" },

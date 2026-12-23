@@ -1,6 +1,6 @@
-# OPTIMAL: design direction, for approval
+# OPTIMAL: design direction
 
-Status: **a proposal**. The app itself has not changed. The screens below are mockups with example data; the exercise pictures in them are real 3D renders made for OPTIMAL. Nothing gets built until this direction is approved.
+Status: **built into the app in Stage 5**, so it could be judged in use. The screens below are the original mockups with example data. What the app really does is in `docs/DESIGN.md`; section 6 and later describe the plan at the time.
 
 ![Today, Workout and Exercises](screens/row1.webp)
 ![Exercise page, Progress and Coach](screens/row2.webp)

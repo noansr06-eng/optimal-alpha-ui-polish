@@ -109,16 +109,21 @@ const dose=i=>`${i.sets} × ${i.lo===i.hi?i.lo:i.lo+'–'+i.hi}`;
 let toastT;function toast(msg,undo){const t=$('#toast');t.textContent='';t.append(msg);if(undo){const b=document.createElement('button');b.textContent='Undo';b.onclick=()=>{undo();t.className=''};t.append(b)}t.className='on';clearTimeout(toastT);toastT=setTimeout(()=>t.className='',undo?6000:2800)}
 
 /* ---------- drawing ---------- */
-const TABS=[['home','Home',ico.home],['library','Exercises',ico.lib],['workout','Workout',ico.lift],['progress','Progress',ico.chart],['coach','Coach',ico.coach]];
+const TABS=[['home','Today',ico.home],['library','Exercises',ico.lib],['workout','Workout',ico.lift],['progress','Progress',ico.chart],['coach','Coach',ico.coach]];
 function render(){
   settle();keepPlace();
   const y=view.scrollTop,same=view.dataset.tab===ui.tab;
-  $('#nav').innerHTML=TABS.map(([id,l,i])=>`<button data-a="tab" data-v="${id}" ${ui.tab===id?'aria-current="page"':''}>${i}<span>${l}</span>${id==='workout'&&active()?.items.length?'<i class="live" aria-label="In progress"></i>':''}</button>`).join('');
+  const lv=active()?.items.length?active():null;app.dataset.tab=ui.tab;
+const go=i=>`<i class="go ${lv?'live':''}">${lv?`<time id="nclock" aria-label="Workout in progress">${lv.edit?'Edit':navT(lv)}</time>`:i}</i>`;
+  $('#nav').innerHTML=TABS.map(([id,l,i])=>`<button data-a="tab" data-v="${id}" ${ui.tab===id?'aria-current="page"':''}>${id==='workout'?go(i):i}<span>${l}</span></button>`).join('');
   view.innerHTML=({home,library:libTab,workout,progress,coach}[ui.tab]||home)();
   view.dataset.tab=ui.tab;view.scrollTop=same?y:0;
   if(ui.tab==='coach'){const l=$('#log');if(l&&chat().length)l.scrollTop=l.scrollHeight;grow($('#ask'))}
   drawAsk();drawRest();sheet();
 }
+// Workout time on the tab bar: 24:10, then 1:24 h.
+const navT=a=>{const s=Math.max(0,(Date.now()-a.start)/1000);return s>6*3600?'Open':s<3600?fmtT(s):Math.floor(s/3600)+':'+String(Math.floor(s%3600/60)).padStart(2,'0')+' h'};
+const app=$('#app');
 let sheetKey='';
 function sheet(){
   const s=ui.stack.at(-1);$('#app').inert=!!s;
@@ -134,7 +139,7 @@ function sheet(){
 const calm=matchMedia('(prefers-reduced-motion:reduce)');let demoOn=null,demoRun=0,demoAt=0;
 function playDemo(id){
   const run=++demoRun,e=EX(id);if(!(demoOn??!calm.matches)||!Art.has(e))return;let last='';const t0=performance.now()-demoAt;
-  const draw=t=>{if(run!==demoRun)return;const g=$('.demo .art');if(!g||cur()?.id!==id)return;demoAt=t-t0;const f=Art.step(e,demoAt);if(f!==last)g.innerHTML=last=f;requestAnimationFrame(draw)};requestAnimationFrame(draw);
+  const draw=t=>{if(run!==demoRun)return;const g=$('.demo .art');if(!g||cur()?.id!==id)return;demoAt=t-t0;const f=Art.step(e,demoAt);if(f!==last&&Art.show(g,e,f))last=f;requestAnimationFrame(draw)};requestAnimationFrame(draw);
 }
 const open=s=>{ui.stack.push(s);sheet()};
 const pop=()=>{ui.stack.pop();render()};
@@ -177,18 +182,17 @@ function home(){
   const p=profile(),s=curSplit(),d=nextDay(),v=varOf(d),ws=all(),a=active()?.items.length?active():null,h=new Date().getHours(),its=v.items,cutAt=its.length>6?5:its.length,shown=ui.full?its:its.slice(0,cutAt);
   const hi=(h<12?'Good morning':h<18?'Good afternoon':'Good evening')+(p.name?', '+esc(p.name):'');
   const lead=its[0]&&EX(its[0].ex);
-  return`<header class="top"><div class="logo"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.500" fill="none" stroke="currentColor" stroke-width="5"/></svg>OPTIMAL</div><span class="grow"></span>${syncPill()}<button class="ic" data-a="settings" aria-label="Profile and settings">${ico.gear}</button></header>
-  <section class="hero"><div class="row sp"><p class="mute">${hi}</p><button class="link" data-a="splits">${esc(s.name)} ${ico.next}</button></div>
-  ${track(s,d)}</section>
-  ${readyCard()}
+  return`<div class="stage"><header class="top"><div class="logo">OPTIMAL</div><span class="grow"></span>${syncPill()}<button class="ic" data-a="settings" aria-label="Profile and settings">${ico.gear}</button></header>
+  <section class="hero"><p class="mute">${hi}</p><button class="link" data-a="splits">${esc(s.name)} ${ico.next}</button></section>
+  <section class="up">${lead?`<div class="fig">${Art.hero(lead)}</div>`:''}<div class="uptop"><h1 class="${d.name.length>9?'long':''}">${esc(d.name)}</h1>
+  <p>${its.length?`${plural(its.length,'exercise')}<br>${plural(setsIn(its),'set')}<br>About ${about(its)}`:'No exercises yet. Tap Edit to add some.'}</p><button class="link" data-a="day" data-v="${esc(d.id)}">Edit workout</button></div>
+  ${d.vars.length>1?`<div class="chips" role="group" aria-label="Workout variation">${d.vars.map(x=>`<button class="chip" data-a="var" data-d="${esc(d.id)}" data-v="${esc(x.id)}" aria-pressed="${x.id===v.id}">${esc(x.name)}</button>`).join('')}</div>`:''}
+  ${a?`<button class="btn" data-a="tab" data-v="workout">Continue ${esc(a.name)}</button>`:`<button class="btn" data-a="startNext" ${its.length?'':'disabled'}>Start ${esc(d.name)}</button>`}</section></div>
   ${!a&&elsewhere().length?`<section class="sec gap8">${elseCard()}</section>`:''}
-  <section class="sec"><div class="card up">
-  <div class="uptop"><div><h1>${esc(d.name)}</h1>
-  <p class="mute">${its.length?`${plural(its.length,'exercise')}, ${plural(setsIn(its),'set')},<br>about ${about(its)}`:'No exercises yet. Tap Edit to add some.'}</p><button class="link" data-a="day" data-v="${esc(d.id)}">Edit workout</button></div>${lead?Art.thumb(lead):''}</div>
-  <div class="upin">${d.vars.length>1?`<div class="chips" role="group" aria-label="Workout variation">${d.vars.map(x=>`<button class="chip" data-a="var" data-d="${esc(d.id)}" data-v="${esc(x.id)}" aria-pressed="${x.id===v.id}">${esc(x.name)}</button>`).join('')}</div>`:''}
-  ${a?`<button class="btn" data-a="tab" data-v="workout">Continue ${esc(a.name)}</button>`:`<button class="btn" data-a="startNext" ${its.length?'':'disabled'}>Start ${esc(d.name)}</button>`}
-  <ul class="exl">${shown.map(i=>`<li><button data-a="exd" data-v="${esc(i.ex)}">${tile(EX(i.ex))}<span class="grow"><b>${esc(EX(i.ex).name)}</b><span class="mute">${esc(EX(i.ex).muscle)}</span></span><span class="num">${dose(i)}</span></button></li>`).join('')}</ul>
-  ${its.length>cutAt?`<button class="link" data-a="full">${ui.full?'Show less':`Show ${its.length-cutAt} more`}</button>`:''}</div></div></section>
+  ${track(s,d)}
+  ${readyCard()}
+  ${its.length?`<section class="sec"><h2>${esc(d.name)} exercises</h2><ul class="exl">${shown.map(i=>`<li><button data-a="exd" data-v="${esc(i.ex)}">${tile(EX(i.ex))}<span class="grow"><b>${esc(EX(i.ex).name)}</b><span class="mute">${esc(EX(i.ex).muscle)}</span></span><span class="num">${dose(i)}</span></button></li>`).join('')}</ul>
+  ${its.length>cutAt||ui.full&&its.length>6?`<button class="link" data-a="full">${ui.full?'Show less':`Show ${its.length-cutAt} more`}</button>`:''}</section>`:''}
   ${week(ws)}
   ${ws.some(w=>w.demo)?`<div class="sec" style="padding-top:12px"><div class="note">This includes sample history so you can explore. <button class="link" data-a="clearDemo">Clear it and start fresh</button></div></div>`:''}
   <section class="sec last"><div class="row sp"><h2>Recent workouts</h2>${ws.length?'<button class="link" data-a="tab" data-v="progress">See progress</button>':''}</div>${ws.length?`<div class="list">${ws.slice(0,3).map(wrow).join('')}</div>`:'<p class="mute">Your finished workouts appear here.</p>'}</section>`;
@@ -355,11 +359,11 @@ const SHEETS={
     const reps=Object.entries(r.reps).map(([w,n])=>[+w,n]).sort((a,b)=>b[0]-a[0]).slice(0,6);
     const g=Art.has(e)&&GUIDES[e.id],mv=demoOn??!calm.matches;
     return{title:e.name,act:`<button class="ic star" data-a="fav" data-v="${esc(e.id)}" aria-pressed="${fav}" aria-label="Favorite">${fav?ico.starOn:ico.star}</button>`,
-    body:`<div class="stack"><div class="demo" role="img" aria-label="${g?`Drawing of the ${esc(e.name.toLowerCase())}`:`${esc(e.equip)} exercise. No drawing yet`}">${Art.hero(e,mv?demoAt:null)}</div>${g?`<div class="row sp" style="margin-block:-10px -6px"><span class="mute">${esc(g.gear)}</span><button class="link" data-a="demo">${mv?'Pause':'Play'}</button></div>`:'<p class="mute">Your own exercises show their equipment. Drawings cover the built-in library.</p>'}
+    body:`<div class="demo" role="img" aria-label="${g?`Picture of the ${esc(e.name.toLowerCase())}`:`${esc(e.equip)} exercise. No picture yet`}">${Art.hero(e,mv?demoAt:null)}</div><div class="stack">${g?`<div class="row sp" style="margin-bottom:-8px"><span class="mute">${esc(g.gear)}</span><button class="link" data-a="demo">${mv?'Pause':'Play'}</button></div>`:'<p class="mute">Your own exercises show their equipment. Pictures cover the built-in library.</p>'}
     <dl class="facts"><div><dt>Equipment</dt><dd>${esc(e.equip)}</dd></div><div><dt>Type</dt><dd>${esc(e.cat)}</dd></div><div><dt>Usual rest</dt><dd class="num">${fmtT(e.rest)}</dd></div></dl>
     ${e.note?`<p class="note">${esc(e.note)}</p>`:''}
     ${g?`<h2>How to do it</h2><ol class="steps">${g.steps.map(x=>`<li>${esc(x)}</li>`).join('')}</ol><p class="cue">${esc(g.cue)}</p>`:''}
-    <h2>Muscles worked</h2><div class="card musc">${Art.body(m=>m===e.muscle?1:e.second?.includes(m)?.45:0,'Muscles worked, front and back')}<div class="key"><div><span class="kl"><i></i>Primary</span><b>${esc(e.muscle)}</b></div>${e.second?.length?`<div class="sec2"><span class="kl"><i></i>Also works</span><b>${esc(e.second.join(', '))}</b></div>`:''}</div></div>
+    <h2>Muscles worked</h2><div class="musc"><div class="stage">${Art.body(m=>m===e.muscle?1:e.second?.includes(m)?.45:0,'Muscles worked, front and back')}</div><div class="key"><div><span class="kl"><i></i>Primary</span><b>${esc(e.muscle)}</b></div>${e.second?.length?`<div class="sec2"><span class="kl"><i></i>Also works</span><b>${esc(e.second.join(', '))}</b></div>`:''}</div></div>
     <h2 id="log2">Your numbers</h2>
     ${h.length?`<p class="tip">${esc(suggest(h,{sets:0,hi:planFor(s.id)?.hi||12,lo:8},u,e.equip))}</p>${lineChart(s.id)}<h2>Records${h[0].demo?' <span class="tag">Sample</span>':''}</h2><div class="recs"><div><b class="num">${setTxt(r.heavy,s.id)}</b><span>Heaviest weight, ${lago(r.heavy.date)}</span></div><div><b class="num">${bw?'–':r.one?Math.round(r.one.v)+' '+u:'–'}</b><span>${bw?'1RM estimates need full load':'Estimated one-rep max'}</span></div><div><b class="num">${r.vol?big(r.vol.v)+' '+u:'–'}</b><span>Best session volume${bw?' (added load only)':''}</span></div><div>${reps.length?`<b class="num">${reps[0][1]} reps</b><span>Best at ${wt(reps[0][0],s.id)}${reps[0][0]?' '+u:''}</span>`:''}</div></div>
     ${reps.length>1?`<p class="small num">Most reps at each weight: ${reps.map(([w,n])=>`${wt(w,s.id)} × ${n}`).join(', ')}</p>`:''}
@@ -523,7 +527,7 @@ function drawRest(){
   restEl.innerHTML=`<div class="fill"></div><div class="in"><div class="grow"><time aria-label="Rest left"></time><span>${it&&i>=0?`Next: ${it.sets[i].t==='warm'?'warm-up':'set '+setLab(it,i)}, ${esc(EX(it.ex).name)}`:'Rest'}</span></div><button data-a="restAdj" data-v="-15" aria-label="15 seconds less">−15</button><button data-a="restAdj" data-v="15" aria-label="15 seconds more">+15</button><button data-a="restPause" aria-label="${t.end?'Pause':'Resume'}">${t.end?ico.pause:ico.play}</button><button data-a="restReset" aria-label="Restart rest">${ico.reset}</button><button data-a="restEnd" aria-label="Skip rest">${ico.x}</button></div>`;tick();
 }
 function tick(){
-  const a=active();if(!a)return;const c=$('#clock');if(c&&!a.edit)c.textContent=clockTxt(a);
+  const a=active();if(!a)return;const c=$('#clock'),nc=$('#nclock');if(nc&&!a.edit)nc.textContent=navT(a);if(c&&!a.edit)c.textContent=clockTxt(a);
   const t=a.timer;if(!t)return;const l=left(t),tm=restEl.querySelector('time');if(!tm)return;
   if(l<=0){if(t.end){if(l>-3)beep();setTimer(null);toast('Rest over. Next set.')}return}
   tm.textContent=fmtT(l);restEl.querySelector('.fill').style.transform=`scaleX(${Math.min(1,l/t.dur)})`;
