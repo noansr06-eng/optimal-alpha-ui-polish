@@ -2,6 +2,10 @@
 
 Paste this into Claude to continue the project. It describes the app after Stage 4.
 
+## Waiting for a decision
+
+Stage 5, a premium redesign, is proposed in `docs/direction/README.md`: green, chalk and gold, with 3D exercises (6 of 62 rendered). **It is not approved and not in the app.** Do not build it until the owner says so. For a reviewer such as ChatGPT, use `docs/CHATGPT-BRIEF.md`.
+
 ## What it is
 
 OPTIMAL is a mobile workout tracker with an AI strength coach. Plain HTML, CSS and JavaScript: no framework, no build step, no runtime dependencies. It is hosted as a claude.ai artifact named OPTIMAL, which provides account storage (`db`), the coach (`sample`) and the signed-in person (`user`). Outside Claude it saves in that browser only and the coach is off. There is no installable iPhone app.

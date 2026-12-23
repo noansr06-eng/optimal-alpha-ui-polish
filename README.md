@@ -16,6 +16,9 @@ A mobile workout tracker and AI strength coach. Plain HTML, CSS and JavaScript, 
 | `progress.js` | Progress tab and charts |
 | `app.js` | The other screens and interaction |
 | `docs/DESIGN.md` | Design system: colours, type, components, how to add an exercise picture |
+| `docs/direction/` | Proposed redesign with mockups and 3D exercise pictures. Not in the app yet |
+| `docs/CHATGPT-BRIEF.md` | Short brief for a reviewer without other context |
+| `tools/render3d/` | The 3D exercise scenes as code (Blender). Not needed to run the app |
 | `tests/` | Browser tests with a simulated account and scripted coach replies |
 
 The app is hosted as a claude.ai artifact, which provides the account storage and the coach. Pushing here does not update the hosted app.
