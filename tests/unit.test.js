@@ -23,3 +23,54 @@ test('empty is empty, not an error',()=>{for(const v of['','  ',null,undefined])
 test('unusual but possible entries are still questioned',()=>{
   assert.equal(X("unusual({t:'work',w:1350,r:8},[{w:135,r:10}],[],'lb','Barbell').f"),'w');assert.equal(X("unusual({t:'work',w:140,r:8},[{w:135,r:10}],[],'lb','Barbell')"),null);
 });
+
+/* readiness */
+test('readiness: no answers means no verdict',()=>{for(const r of['null','{}','{skip:true}','{sore:["Chest"]}'])assert.equal(X(`readiness(${r})`),null)});
+test('readiness: good, some fatigue and low recovery, always with reasons',()=>{
+  const R=r=>J(`readiness(${JSON.stringify(r)})`);
+  assert.deepEqual(R({sleep:8,quality:3,energy:3,soreness:0,work:1}),{level:'good',why:[]});
+  assert.equal(R({sleep:6,energy:3}).level,'some');
+  const low=R({sleep:4,energy:1});assert.equal(low.level,'low');assert.equal(low.why.length,2);
+  const work=R({sleep:7,energy:2,work:4});assert.equal(work.level,'low');assert.match(work.why.join(),/physical work, which adds to overall fatigue/);
+});
+const MO="id=>{const e=LIBRARY.find(e=>e.id===id);return{muscle:e.muscle,second:e.second}}",PUSH="SPLITS[0].days[0].vars[0].items";
+test('suggestions: only the sore muscle when otherwise recovered',()=>{
+  const c=J(`suggestChanges(${PUSH},{sleep:8,energy:3,soreness:2,sore:['Shoulders']},${MO})`);assert.equal(c.length,1);assert.equal(c[0].i,3);assert.equal(c[0].sets,2);assert.match(c[0].why,/shoulders are sore/);
+});
+test('suggestions: never remove an exercise, add sets or ask for more effort',()=>{
+  for(let sleep=4;sleep<10;sleep++)for(let energy=1;energy<5;energy++)for(let soreness=0;soreness<4;soreness++){
+    const r=JSON.stringify({sleep,energy,soreness,work:energy,sore:['Chest','Back','Quads']});
+    assert.ok(X(`SPLITS.every(s=>s.days.every(d=>d.vars.every(v=>{const c=suggestChanges(v.items,${r},${MO}),n=applyChanges(v.items,c);return n.length===v.items.length&&n.every((x,i)=>x.sets>=1&&x.sets<=v.items[i].sets&&x.rir>=v.items[i].rir&&x.rir<=4)&&c.every(q=>q.why.length>20)})))`),r)}
+});
+test('suggestions: none when recovered, none without a check-in',()=>{assert.deepEqual(J(`suggestChanges(${PUSH},{sleep:8,energy:4,soreness:1,sore:['Chest']},${MO})`),[]);assert.deepEqual(J(`suggestChanges(${PUSH},null,${MO})`),[])});
+
+/* plan checks */
+const it=(ex,sets=3,rest=120)=>({ex,sets,lo:6,hi:10,rest,rir:2});
+const kinds=(items,o={},level)=>J(`reviewPlan(${JSON.stringify(items)}.map(i=>({...i,...(({name,muscle})=>({name,muscle}))(LIBRARY.find(e=>e.id===i.ex))})),{limits:planLimits(${JSON.stringify({level,...(o.limits?{limits:o.limits}:{})})}),muscle:id=>LIBRARY.find(e=>e.id===id)?.muscle,log:${JSON.stringify(o.log||[])},ready:${JSON.stringify(o.ready||null)}})`).map(x=>x.kind);
+const past=(ago,ex,n,demo)=>({id:'w'+ago,demo,start:Date.now()-ago*864e5,items:[{ex,sets:Array.from({length:n},()=>({t:'work',w:100,r:8}))}]});
+test('every starter workout is within the limits at every level',()=>{
+  for(const l of[undefined,'Under 1 year','1 to 3 years','3 to 5 years','Over 5 years'])for(const v of J('SPLITS.flatMap(s=>s.days.flatMap(d=>d.vars.map(v=>v.items)))'))assert.deepEqual(kinds(v,{},l),[]);
+});
+test('long, big and repeated plans are pointed out',()=>{
+  assert.ok(kinds(['bench','squat','cs-row','ohp','rdl','cable-curl','pushdown','stand-calf','leg-raise'].map(x=>it(x,2,60))).includes('exercises'));
+  assert.ok(kinds(['bench','squat','cs-row','ohp','rdl'].map(x=>it(x,5,60))).includes('sets'));
+  assert.deepEqual(kinds(['bench','squat','cs-row','ohp','rdl'].map(x=>it(x,4,300))),['time']);
+  assert.deepEqual(kinds([it('bench'),it('cs-row'),it('bench')]),['repeat']);
+  assert.ok(kinds([it('bench',7),it('incline-db',7)]).includes('muscle'));
+  assert.deepEqual(kinds(['bench','incline-db','chest-press','cable-fly','pec-deck'].map(x=>it(x,2,60))),['same']);
+});
+test('limits follow experience and can be set by the person',()=>{
+  const p=['bench','squat','cs-row','ohp'].map(x=>it(x,5,60));assert.deepEqual(kinds(p,{},'Under 1 year'),['sets']);assert.deepEqual(kinds(p,{},'Over 5 years'),[]);assert.deepEqual(kinds(p,{limits:{sets:12}},'Over 5 years'),['sets']);assert.deepEqual(kinds(p,{limits:{sets:30}},'Under 1 year'),[]);
+});
+test('sudden increases are judged against real history only',()=>{
+  const p=['bench','squat','cs-row','ohp'].map(x=>it(x,4,60)),log=[2,4,6].map(d=>past(d,'pushdown',6));
+  assert.deepEqual(kinds(p,{log}),['jump']);assert.deepEqual(kinds(p,{log:log.slice(1)}),[]);assert.deepEqual(kinds(p,{log:log.map(w=>({...w,demo:true}))}),[]);
+  const weekly=[1,10,17,24,31].map(d=>past(d,'bench',4));assert.deepEqual(kinds([it('incline-db',8)],{log:weekly}),['week']);assert.deepEqual(kinds([it('incline-db',4)],{log:weekly}),[]);
+});
+test('a big workout on a low recovery day is pointed out',()=>{const p=['bench','squat','cs-row','ohp'].map(x=>it(x,5,60));assert.deepEqual(kinds(p,{ready:{sleep:4,energy:1}}),['ready']);assert.deepEqual(kinds(p,{ready:{sleep:8,energy:4}}),[])});
+test('coach workouts: nothing is cut or changed silently',()=>{
+  const P=j=>J(`cleanPlan(${JSON.stringify(j)},LIBRARY)`),many=n=>({name:'x',items:Array.from({length:n},(_,i)=>({id:null,name:'Move '+i,sets:3,lo:5,hi:8}))});
+  assert.equal(P(many(20)).items.length,20);assert.equal(P(many(20)).adj,undefined);assert.equal(P(many(34)).items.length,30);assert.match(P(many(34)).adj[0],/first 30 of 34/);
+  const big=P({name:'x',items:[{id:'bench',sets:25,lo:5,hi:8}]});assert.equal(big.items[0].sets,10);assert.match(big.adj[0],/Barbell bench press: 25 sets changed to 10/);
+  assert.equal(P({name:'x',items:[null,{id:'bench',sets:'3-4',lo:'a',hi:-5}]}).items[0].sets,3);assert.throws(()=>P({name:'x',items:'no'}));
+});

@@ -73,7 +73,7 @@ function workoutPRs(all,w,bw){
 }
 // Progression suggestion from recent sessions. Always advice: it never changes the numbers being logged.
 function suggest(ss,t,unit,equip,now=Date.now()){
-  if(!ss.length)return'First time logging this. Pick a weight that leaves about 2 reps in reserve.';
+  if(!ss.length)return`First time logging this. Pick a weight that leaves about ${t.rir??2} ${t.rir===1?'rep':'reps'} in reserve.`;
   const bw=equip==='Bodyweight',W=w=>bw?(w?`+${w} ${unit}`:'bodyweight'):`${w} ${unit}`;
   const L=ss[0].sets.filter(straight);if(!L.length)return'No straight sets last time. Set a clean baseline today.';
   const top=Math.max(...L.map(s=>s.w)),at=L.filter(s=>s.w===top);

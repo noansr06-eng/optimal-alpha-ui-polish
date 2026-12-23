@@ -28,6 +28,10 @@ const active=()=>Store.get('active',null);
 const favs=()=>Store.get('favs',[]);
 const saved=()=>Store.get('saved',[]);
 const chat=()=>Store.get('chat',[]);
+// Check-ins by day, the last 60 kept. A day can also be {skip:true}.
+const checkins=()=>Store.get('readiness',{days:{}}).days||{};
+const today=()=>checkins()[dayKey(Date.now())]||null;
+function checkin(patch){const k=dayKey(Date.now()),days={...checkins(),[k]:patch&&{...today(),skip:false,...patch}};if(!patch)delete days[k];put('readiness',{days:Object.fromEntries(Object.entries(days).sort().slice(-60))})}
 function lib(archived){const own=Store.get('exercises',[]),m=new Map(LIBRARY.map(e=>[e.id,e]));own.forEach(e=>m.set(e.id,e));return[...m.values()].filter(e=>archived||!e.off).sort((a,b)=>a.name.localeCompare(b.name))}
 const EX=id=>lib(true).find(e=>e.id===id)||{id,name:'Removed exercise',muscle:'',second:[],equip:'',cat:'',rest:120};
 const isBW=id=>EX(id).equip==='Bodyweight';
@@ -97,8 +101,7 @@ const nSets=w=>w.items.reduce((a,i)=>a+i.sets.filter(isWork).length,0),vol=w=>w.
 const big=n=>n>=10000?r1(n/1000)+'k':Math.round(n).toLocaleString();
 const plural=(n,w)=>`${n} ${w}${n===1?'':'s'}`;
 const setsIn=l=>l.reduce((a,i)=>a+i.sets,0);
-// Rough length: 45 seconds a set, the planned rests and 2 minutes to set up each exercise, to the nearest 5 minutes.
-const about=l=>Math.max(5,Math.round(l.reduce((a,i)=>a+i.sets*(i.rest+45)+120,0)/300)*5)+' min';
+const about=l=>planMinutes(l)+' min';
 const dose=i=>`${i.sets} × ${i.lo===i.hi?i.lo:i.lo+'–'+i.hi}`;
 
 let toastT;function toast(msg,undo){const t=$('#toast');t.textContent='';t.append(msg);if(undo){const b=document.createElement('button');b.textContent='Undo';b.onclick=()=>{undo();t.className=''};t.append(b)}t.className='on';clearTimeout(toastT);toastT=setTimeout(()=>t.className='',undo?6000:2800)}
@@ -154,7 +157,13 @@ function week(ws){
   const days=Array.from({length:7},(_,i)=>{const t=new Date();t.setDate(t.getDate()-6+i);return t});
   return`<section class="sec"><h2>Last 7 days</h2><div class="card week"><div class="days">${days.map((t,i)=>{const on=cur.find(w=>new Date(w.start).toDateString()===t.toDateString());return`<div class="${on?'on':''} ${i===6?'today':''}"><i></i><span aria-label="${t.toLocaleDateString(undefined,{weekday:'long'})}${on?', trained':''}">${t.toLocaleDateString(undefined,{weekday:'narrow'})}</span></div>`}).join('')}</div>
   <dl class="nums"><div><dt>${cur.length===1?'Workout':'Workouts'}</dt><dd class="num">${cur.length}</dd></div><div><dt>Working sets</dt><dd class="num">${sets}</dd></div><div><dt>Volume, ${unit()}</dt><dd class="num">${big(v)}</dd></div></dl>
-  ${more?`<p class="mute">${more}</p>`:''}</div></section>`;
+  ${more?`<p class="mute">${more}</p>`:''}${muscles(cur)}</div></section>`;
+}
+// Working sets per primary muscle, most first.
+function muscles(ws){
+  const n={};for(const w of ws)for(const i of w.items){const m=EX(i.ex).muscle;if(m)n[m]=(n[m]||0)+i.sets.filter(isWork).length}
+  const l=Object.entries(n).filter(q=>q[1]).sort((a,b)=>b[1]-a[1]);
+  return l.length?`<div class="mus"><h3>Working sets by muscle</h3>${l.map(([m,k])=>`<div><span>${esc(m)}</span><span aria-hidden="true"><i style="width:${k/l[0][1]*100}%"></i></span><span class="num">${k}</span></div>`).join('')}</div>`:'';
 }
 function home(){
   const p=profile(),s=curSplit(),d=nextDay(),v=varOf(d),ws=all(),a=active()?.items.length?active():null,h=new Date().getHours(),its=v.items,cutAt=its.length>6?5:its.length,shown=ui.full?its:its.slice(0,cutAt);
@@ -162,6 +171,7 @@ function home(){
   return`<header class="top"><div class="logo"><svg width="24" height="24" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="8" fill="none" stroke="currentColor" stroke-width="5.500"/></svg>OPTIMAL</div><span class="grow"></span>${syncPill()}<button class="ic" data-a="settings" aria-label="Profile and settings">${ico.gear}</button></header>
   <section class="hero"><div class="row sp"><p class="mute">${hi}</p><button class="link" data-a="splits">${esc(s.name)} ${ico.next}</button></div>
   ${barbell(s,d)}</section>
+  ${readyCard()}
   ${!a&&elsewhere().length?`<section class="sec gap8">${elseCard()}</section>`:''}
   <section class="sec"><div class="card up">
   <div class="row sp"><h1>${esc(d.name)}</h1><button class="link" data-a="day" data-v="${esc(d.id)}">Edit</button></div>
@@ -172,13 +182,29 @@ function home(){
   ${its.length>cutAt?`<button class="link" data-a="full">${ui.full?'Show less':`Show ${its.length-cutAt} more`}</button>`:''}</div></section>
   ${week(ws)}
   ${ws.some(w=>w.demo)?`<div class="sec"><div class="note">This includes sample history so you can explore. <button class="link" data-a="clearDemo">Clear it and start fresh</button></div></div>`:''}
-  <section class="sec"><div class="row sp"><h2>Recent workouts</h2>${ws.length>3?'<button class="link" data-a="history">See all</button>':''}</div>${ws.length?ws.slice(0,3).map(wrow).join(''):'<p class="mute">Your finished workouts appear here.</p>'}</section>
-  <section class="sec last"><h2>Your training</h2>
+  <section class="sec"><div class="row sp"><h2>Recent workouts</h2>${ws.length>3?'<button class="link" data-a="history">See all</button>':''}</div><div class="card list">${ws.length?ws.slice(0,3).map(wrow).join(''):'<p class="mute" style="padding:12px 0">Your finished workouts appear here.</p>'}</div></section>
+  <section class="sec last"><h2>Your training</h2><div class="card list">
   <button class="li" data-a="library"><span class="grow"><b>Exercise library</b><span class="mute">${lib().length} exercises, ${plural(favs().length,'favorite')}</span></span>${ico.next}</button>
   <button class="li" data-a="day" data-v="${esc(d.id)}"><span class="grow"><b>Workout variations</b><span class="mute">Edit ${esc(d.name)} or add your own version</span></span>${ico.next}</button>
-  <button class="li" data-a="splits"><span class="grow"><b>Training splits</b><span class="mute">Switch, customize or build one</span></span>${ico.next}</button></section>`;
+  <button class="li" data-a="splits"><span class="grow"><b>Training splits</b><span class="mute">Switch, customize or build one</span></span>${ico.next}</button></div></section>`;
 }
 function wrow(w){const n=workoutPRs(all(),w,isBW).length;return`<button class="li" data-a="wo" data-v="${esc(w.id)}"><span class="grow"><b>${esc(w.name)}${w.demo?' <span class="mute" style="font-weight:500">sample</span>':''}</b><span class="mute">${ago(w.start)}, ${plural(nSets(w),'set')}, ${mins(w.dur)}</span></span>${nAlt(w)?`<span class="pr chk">Check ${plural(nAlt(w),'set')}</span>`:n?`<span class="pr">${plural(n,'PR')}</span>`:''}${ico.next}</button>`}
+
+/* readiness: one short optional check-in a day */
+const muscleOf=id=>{const e=EX(id);return{muscle:e.muscle,second:e.second}};
+const changesToday=()=>suggestChanges(varOf(nextDay()).items,today(),muscleOf);
+function readyCard(){
+  const r=today(),R=readiness(r);
+  if(r?.skip&&!R)return'';
+  if(!R)return`<section class="sec"><div class="card ready"><div><b>How recovered are you today?</b><span class="mute">Optional, takes a few taps. The coach uses it.</span></div><div class="row"><button class="btn alt" data-a="skipReady">Skip today</button><button class="btn alt lead" data-a="checkin">Check in</button></div></div></section>`;
+  const n=active()?.items.length||r.kept?0:changesToday().length;
+  return`<section class="sec"><div class="card ready"><div class="row sp"><div class="grow"><b>${READY_TEXT[R.level][0]}</b><span class="mute">${r.kept?'You’re keeping the planned workout.':READY_TEXT[R.level][1]}</span></div>${meter(R.level)}</div><div class="row">${n?`<button class="btn alt lead" data-a="adjust">${plural(n,'suggestion')}</button>`:''}<button class="${n?'btn alt':'link'}" data-a="checkin">Change check-in</button></div></div></section>`;
+}
+const meter=l=>{const n={low:1,some:2,good:3}[l];return`<span class="meter" aria-hidden="true">${[1,2,3].map(i=>`<i class="${i<=n?'on':''}"></i>`).join('')}</span>`};
+
+/* plan checks */
+const issues=items=>reviewPlan(items.map(i=>i.ex?{...i,name:EX(i.ex).name,muscle:EX(i.ex).muscle}:i),{limits:planLimits(profile()),log:all(),ready:today(),muscle:id=>EX(id).muscle});
+const issueBox=(l,act='')=>l.length?`<div class="check"><b>${l.length===1?'One thing':'Some things'} to check</b><ul>${l.map(x=>`<li><b>${esc(x.title)}.</b> ${esc(x.why)}</li>`).join('')}</ul><p class="mute">Nothing was changed. You decide.</p>${act}</div>`:'';
 
 /* workout tab */
 function hist(ex,a=active()){return sessions(all(),ex,a?{before:a.start,not:a.id}:{})}
@@ -242,7 +268,7 @@ function focus(it,x,i,g,lab){
   const inp=(f,l,mode,ph)=>`<div class="big2"><label for="${f+k}">${l}</label><div><button data-a="bump" data-f="${f}" data-v="-1" ${D} aria-label="Less: ${l}">−</button><input id="${f+k}" data-i="${f}" aria-describedby="e${f+k}" aria-invalid="${!!entryErr(s,f)}" ${D} inputmode="${mode}" autocomplete="off" enterkeyhint="${f==='w'?'next':'done'}" value="${esc(s[f])}" placeholder="${ph}"><button data-a="bump" data-f="${f}" data-v="1" ${D} aria-label="More: ${l}">+</button></div></div>`;
   return`<div class="focus ${s.t}"><div class="row sp"><b>${warm?'Warm-up set':s.t==='work'?`Set ${lab} of ${nw}`:s.t==='drop'?'Drop set':'Rest-pause set'}</b><span class="mute num">${g.prev?`Last: ${setTxt(g.prev,it.ex)}${tagTxt(g.prev)&&!warm?', '+tagTxt(g.prev):''}`:`Target ${it.t.lo===it.t.hi?it.t.lo:it.t.lo+'–'+it.t.hi} reps`}</span></div>
   <div class="pair">${inp('w',isBW(it.ex)?`Added ${a_unit()}`:`Weight, ${a_unit()}`,'decimal',g.w==null?'–':g.w)}${inp('r','Reps','numeric',g.r??'–')}</div>
-  ${['w','r'].map(f=>`<p class="err" id="e${f+k}" ${entryErr(s,f)?'':'hidden'}>${esc(entryErr(s,f))}</p>`).join('')}
+  ${['w','r'].map(f=>`<p class="err" role="alert" id="e${f+k}" ${entryErr(s,f)?'':'hidden'}>${esc(entryErr(s,f))}</p>`).join('')}
   ${warm?'':`<div class="rirs"><span class="lab">Reps in reserve<span class="mute">Target ${it.t.rir}</span></span><div class="opts"><button data-a="rir" ${D} data-v="f" aria-pressed="${s.fail}">Fail</button>${[0,1,2,3,4].map(v=>`<button data-a="rir" ${D} data-v="${v}" class="${v===it.t.rir?'aim':''}" aria-pressed="${!s.fail&&s.rir===v}">${v===4?'4+':v}</button>`).join('')}</div></div>`}
   ${s.done?`<div class="row"><button class="btn alt" data-a="tick" ${D}>Not done</button><button class="btn" data-a="unfocus">Update set</button></div>`:`<button class="btn" data-a="tick" ${D}>${ico.ck} Log ${warm?'warm-up':'set'}</button>`}
   <button class="link" data-a="opts" aria-expanded="${!!ui.opts}">Set type and options</button>
@@ -252,21 +278,23 @@ const a_unit=()=>active()?.unit||unit();
 function idle(){
   const d=nextDay(),sv=saved(),ws=all();
   return`<div class="pad stack"><h1>Workout</h1>${elseCard()}<button class="btn" data-a="startNext" ${varOf(d).items.length?'':'disabled'}>Start ${esc(d.name)}</button><button class="btn alt" data-a="startEmpty">Start an empty workout</button><p class="mute">Extra workouts never change what comes next in your split.</p></div>
-  <section class="sec"><h2>Saved workouts</h2>${sv.map(w=>`<button class="li" data-a="saved" data-v="${esc(w.id)}"><span class="grow"><b>${esc(w.name)}</b><span class="mute">${plural(w.items.length,'exercise')}</span></span>${ico.next}</button>`).join('')||'<p class="mute">Workouts you save from the coach appear here.</p>'}</section>
-  <section class="sec" style="padding-bottom:28px"><h2>History</h2>${ws.slice(0,30).map(wrow).join('')||'<p class="mute">Finish a workout and it appears here.</p>'}${ws.length>30?'<button class="link" data-a="history">See all</button>':''}</section>`;
+  <section class="sec"><h2>Saved workouts</h2><div class="card list">${sv.map(w=>`<button class="li" data-a="saved" data-v="${esc(w.id)}"><span class="grow"><b>${esc(w.name)}</b><span class="mute">${plural(w.items.length,'exercise')}</span></span>${ico.next}</button>`).join('')||'<p class="mute" style="padding:12px 0">Workouts you save from the coach appear here.</p>'}</div></section>
+  <section class="sec" style="padding-bottom:28px"><h2>History</h2><div class="card list">${ws.slice(0,30).map(wrow).join('')||'<p class="mute" style="padding:12px 0">Finish a workout and it appears here.</p>'}</div>${ws.length>30?'<button class="link" data-a="history">See all</button>':''}</section>`;
 }
 
 /* coach tab */
-const PROMPTS=['What should I focus on in my next workout?','Build me a complete chest and triceps workout','I want a shorter workout today because I’m fatigued','Create a lower-body workout that emphasizes glutes','Give me a science-based core workout'];
+const PROMPTS=['Should I adjust today’s workout for how recovered I am?','What should I focus on in my next workout?','Build me a complete chest and triceps workout','I want a shorter workout today because I’m fatigued','Create a lower-body workout that emphasizes glutes','Give me a science-based core workout'];
 const TWEAKS=['Make it shorter','Use machines and cables only','Use dumbbells only','Make it harder'];
-const wcard=(m,i)=>{const l=m.plan.items;return`<div class="wcard"><h3>${esc(m.plan.name)}</h3><p class="mute">${plural(l.length,'exercise')}, ${plural(setsIn(l),'set')}, about ${about(l)}</p>
+const wcard=(m,i)=>{const l=m.plan.items;if(m.no)return`<div class="wcard row sp"><span class="mute">${esc(m.plan.name)}, turned down</span><button class="link" data-a="planNo" data-v="${i}">Show again</button></div>`;return`<div class="wcard"><h3>${esc(m.plan.name)}</h3><p class="mute">${plural(l.length,'exercise')}, ${plural(setsIn(l),'set')}, about ${about(l)}</p>
+  ${m.plan.adj?`<p class="note">${m.plan.adj.map(esc).join(' ')}</p>`:''}${issueBox(issues(l),busy?'':`<button class="btn alt" data-a="fixPlan" data-v="${i}">Ask the coach to adjust it</button>`)}
   <ul class="wl">${l.map(x=>`<li><div class="row sp"><b>${esc(iname(x))}</b><b class="num">${dose(x)}</b></div><div class="meta num"><span>${esc(x.muscle)}</span><span>Rest ${fmtT(x.rest)}</span><span>${x.rir} RIR</span></div></li>`).join('')}</ul>
   ${l.some(x=>x.why)?`<details><summary>Why these exercises</summary>${l.filter(x=>x.why).map(x=>`<p><b>${esc(iname(x))}.</b> ${esc(x.why)}</p>`).join('')}</details>`:''}
-  <div class="row"><button class="btn alt" data-a="review" data-v="${i}">Review and edit</button><button class="btn" data-a="planGo" data-v="${i}">Start</button></div></div>`};
+  <div class="row"><button class="btn alt" data-a="review" data-v="${i}">Review and edit</button><button class="btn" data-a="planGo" data-v="${i}">Start</button></div><button class="link no" data-a="planNo" data-v="${i}">Not for me</button></div>`};
 function coach(){
   const c=chat();
   return`<div id="coach"><header class="whead"><h2 class="grow">Coach</h2>${c.length?`<button class="link" data-a="newChat">New chat</button>`:''}</header>
   <div id="log">${c.length?c.map((m,i)=>`<div class="msg ${m.me?'me':''}">${m.me?esc(m.text):md(m.text)}${m.plan?wcard(m,i):''}${m.err&&i===c.length-1&&!busy?'<button class="btn alt retry" data-a="retry">Try again</button>':''}</div>`).join('')+(c.at(-1).plan&&!busy?`<div class="chips" role="group" aria-label="Change this workout">${TWEAKS.map(t=>`<button class="chip" data-a="prompt" data-v="${t}">${t}</button>`).join('')}</div>`:''):`<div class="stack"><h1>Ask about your training or get a workout built.</h1><p class="mute">Answers come from Claude, using your logged sets, records and split. The first question asks your permission and counts toward your Claude usage.</p><div>${PROMPTS.map(p=>`<button class="li" data-a="prompt" data-v="${esc(p)}"><span class="grow">${esc(p)}</span>${ico.next}</button>`).join('')}</div></div>`}${busy?`<div class="msg" id="live">${liveHTML()}</div>`:''}</div>
+  <div class="uses"><span class="mute">${answered(today())?`Uses your log and today’s check-in`:'Uses your log. No check-in today'}</span><button class="link" data-a="checkin">${answered(today())?'Change':'Check in'}</button></div>
   <form class="ask" data-f="ask"><textarea id="ask" data-i="draft" rows="1" aria-label="Message the coach" placeholder="Ask the coach">${esc(ui.draft)}</textarea>${busy?`<button type="button" class="btn alt" data-a="stop" aria-label="Stop">${ico.stop}</button>`:`<button class="btn" aria-label="Send">${ico.send}</button>`}</form></div>`;
 }
 const liveHTML=()=>{const p=parseReply(busy.text,[],false);return(p.text?md(p.text,true):'')+(p.building?'<p class="mute">Building your workout…</p>':p.text?'':'<p class="mute">Reading your log…</p>')};
@@ -277,7 +305,7 @@ async function ask(text){
   put('chat',[...chat(),{me:true,text}].slice(-40));render();
   let m;
   try{
-    const ctx=coachContext({profile:profile(),unit:unit(),all:all(),split:curSplit(),next:nextDay(),lib:lib(),active:active(),favs:favs()});
+    const ctx=coachContext({profile:profile(),unit:unit(),all:all(),split:curSplit(),next:nextDay(),lib:lib(),active:active(),favs:favs(),plan:varOf(nextDay()).items,ready:today(),past:Object.entries(checkins()).filter(([k,r])=>k<dayKey(Date.now())&&k>=dayKey(Date.now()-7*DAY)&&answered(r)).reverse()});
     const r=await Coach.ask(chat(),ctx,t=>{if(busy!==token)return;busy.text=t;const el=$('#live'),l=$('#log');if(el){const end=l.scrollHeight-l.scrollTop-l.clientHeight<90;el.innerHTML=liveHTML();if(end)l.scrollTop=l.scrollHeight}});
     m=parseReply(r.text,lib(),true);if(r.truncated&&!m.plan)m.text+='\n\n(Cut short. Ask for less at a time.)';
   }catch(e){
@@ -296,13 +324,13 @@ function altCard(it,x,i){
   const lab=q=>setTxt(q,it.ex)+(full&&tagTxt(q)?', '+tagTxt(q):'');
   return`<div class="loose alt2"><div><b>${setName(it,i)} was logged differently on each device</b><span class="mute">Pick the right one, or keep both if you did both. Until then ${lab(s)} counts.</span></div><div class="row wrap">${l.map((q,n)=>`<button class="chip num" ${D} data-v="${n}">${lab(q)}</button>`).join('')}<button class="chip" ${D} data-v="all">Keep ${l.length>2?'all':'both'}</button></div></div>`;
 }
-const stepper=(l,v,f,i)=>`<div class="step"><span>${l}</span><div><button data-a="step" data-f="${f}" data-n="${i}" data-v="-1" aria-label="Less: ${l}">−</button><output class="num">${v}</output><button data-a="step" data-f="${f}" data-n="${i}" data-v="1" aria-label="More: ${l}">+</button></div></div>`;
+const stepper=(l,v,f,i,a='step')=>`<div class="step"><span>${l}</span><div><button data-a="${a}" data-f="${f}" data-n="${i}" data-v="-1" aria-label="Less: ${l}">−</button><output class="num">${v}</output><button data-a="${a}" data-f="${f}" data-n="${i}" data-v="1" aria-label="More: ${l}">+</button></div></div>`;
 const iname=i=>i.ex?EX(i.ex).name:i.name;
 const srcDay=s=>{const sp=splits().find(x=>x.id===s.split);return sp?.days.find(d=>d.id===s.day)};
 const SHEETS={
   plan(s){ // review and edit any workout before starting it
     const d=s.src.day&&srcDay(s.src),nx=d&&s.src.split===rotation().split&&nextDay().id===d.id;
-    const body=`<div class="stack"><p class="mute">${plural(s.items.length,'exercise')}, ${plural(setsIn(s.items),'set')}${s.items.length?`, about ${about(s.items)}`:''}. Tap an exercise to change it.</p><label class="field">Workout name<input id="pname" data-i="pname" maxlength="50" value="${esc(s.name)}"></label>
+    const body=`<div class="stack"><p class="mute">${plural(s.items.length,'exercise')}, ${plural(setsIn(s.items),'set')}${s.items.length?`, about ${about(s.items)}`:''}. Tap an exercise to change it.</p>${s.src.today?'<p class="note">Adjusted for today only. Your split stays as it is.</p>':''}${issueBox(issues(s.items))}<label class="field">Workout name<input id="pname" data-i="pname" maxlength="50" value="${esc(s.name)}"></label>
     ${d?`<div class="chips">${d.vars.map(v=>`<button class="chip" data-a="planVar" data-v="${esc(v.id)}" aria-pressed="${v.id===s.src.vr}">${esc(v.name)}</button>`).join('')}<button class="chip" data-a="addVar">+ Variation</button></div>${s.src.vr!==d.vars[0].id?`<div class="row"><label class="field grow">Variation name<input id="vname" data-i="vname" maxlength="30" value="${esc(s.vname)}"></label><button class="link danger" data-a="rmVar" style="align-self:end">Delete variation</button></div>`:''}`:''}
     <div>${s.items.map((i,n)=>`<div class="pi"><button class="li" style="border:0;padding:4px 0" data-a="planOpen" data-n="${n}" aria-expanded="${s.open===n}"><span class="grow"><b>${esc(iname(i))}</b><span class="mute num">${dose(i)}, rest ${fmtT(i.rest)}, ${i.rir} RIR</span></span>${s.open===n?I('<path d="M6 15l6-6 6 6"/>',18):I('<path d="M6 9l6 6 6-6"/>',18)}</button>
     ${s.open===n?`<div class="ed">${i.why?`<p class="small">${esc(i.why)}</p>`:''}${stepper('Sets',i.sets,'sets',n)}${stepper('Lowest reps',i.lo,'lo',n)}${stepper('Highest reps',i.hi,'hi',n)}${stepper('Rest',fmtT(i.rest),'rest',n)}${stepper('Reps in reserve',i.rir,'rir',n)}<div class="row sp"><div class="row"><button class="link" data-a="planSwap" data-n="${n}">${ico.swap} Swap</button><button class="ic" data-a="move" data-n="${n}" data-v="-1" aria-label="Move up" ${n?'':'disabled'}>${ico.up}</button><button class="ic" data-a="move" data-n="${n}" data-v="1" aria-label="Move down">${ico.down}</button></div><button class="link danger" data-a="planRm" data-n="${n}">Remove</button></div></div>`:''}</div>`).join('')||'<p class="mute">No exercises yet.</p>'}</div>
@@ -322,7 +350,7 @@ const SHEETS={
     body:`<div class="stack"><p class="big">${esc(e.muscle)}${e.second?.length?`, also works ${esc(e.second.join(', ').toLowerCase())}`:''}.<br>${esc(e.equip)}, ${esc((e.cat||'').toLowerCase())}, usual rest ${fmtT(e.rest)}.${e.note?'<br>'+esc(e.note):''}</p>
     ${h.length?`<p class="tip">${esc(suggest(h,{sets:0,hi:planFor(s.id)?.hi||12,lo:8},u,e.equip))}</p><h2>Records${h[0].demo?' (sample data)':''}</h2><div class="recs"><div><b class="num">${setTxt(r.heavy,s.id)}</b><span>Heaviest weight, ${lago(r.heavy.date)}</span></div><div><b class="num">${bw?'–':r.one?Math.round(r.one.v)+' '+u:'–'}</b><span>${bw?'1RM estimates need full load':'Estimated one-rep max'}</span></div><div><b class="num">${r.vol?big(r.vol.v)+' '+u:'–'}</b><span>Best session volume${bw?' (added load only)':''}</span></div><div>${reps.length?`<b class="num">${reps[0][1]} reps</b><span>Best at ${wt(reps[0][0],s.id)}${reps[0][0]?' '+u:''}</span>`:''}</div></div>
     ${reps.length>1?`<p class="small num">Most reps at each weight: ${reps.map(([w,n])=>`${wt(w,s.id)} × ${n}`).join(', ')}</p>`:''}
-    <h2>History</h2><div>${h.slice(0,20).map(x=>`<div class="li" style="display:block"><b>${ago(x.date)}</b>${x.sets.map(q=>`<div class="row sp small num"><span>${setTxt(q,s.id)}</span><span class="mute">${tagTxt(q)}</span></div>`).join('')}</div>`).join('')}</div>`:'<p class="mute">No sets logged yet. Your records and history appear here.</p>'}
+    <h2>History</h2><div class="card list">${h.slice(0,20).map(x=>`<div class="li" style="display:block"><b>${ago(x.date)}</b>${x.sets.map(q=>`<div class="row sp small num"><span>${setTxt(q,s.id)}</span><span class="mute">${tagTxt(q)}</span></div>`).join('')}</div>`).join('')}</div>`:'<p class="mute">No sets logged yet. Your records and history appear here.</p>'}
     ${h.length?`<button class="btn alt" data-a="askEx" data-v="${esc(e.id)}">Ask the coach about my progress</button>`:''}<button class="link" data-a="exEdit" data-v="${esc(e.id)}">Edit exercise</button></div>`};
   },
   exform(s){const f=s.f,sel=(k,l,o)=>`<label class="field">${l}<select id="f-${k}" data-i="f" data-k="${k}">${o.map(x=>`<option ${x===f[k]?'selected':''}>${x}</option>`).join('')}</select></label>`;
@@ -330,24 +358,36 @@ const SHEETS={
   history(){return{title:'All workouts',body:all().slice(0,s_limit()).map(wrow).join('')+(all().length>s_limit()?'<button class="btn alt" data-a="more">Show more</button>':'')}},
   detail(s){
     const w=all().find(x=>x.id===s.id);if(!w)return{title:'Workout',body:''};const prs=workoutPRs(all(),w,isBW);
-    return{title:w.name,body:`<div class="stack"><p class="mute">${new Date(w.start).toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})}${w.demo?', sample workout':''}</p><div class="recs"><div><b class="num">${nSets(w)}</b><span>working sets</span></div><div><b class="num">${big(vol(w))} ${unit()}</b><span>working volume</span></div></div>${w.joined?`<p class="note">This was saved on two devices, so both copies were combined into one workout. Every logged set is here.${nAlt(w)?` ${plural(nAlt(w),'set')} below ${nAlt(w)===1?'needs':'need'} your choice.`:''}</p>`:''}${w.note?`<p class="big">${esc(w.note)}</p>`:''}
-    <div>${w.items.map((i,x)=>{const p=w.items.findIndex(q=>q.ex===i.ex)===x&&prs.find(q=>q.ex===i.ex);return`<div class="li" style="display:block"><button data-a="exd" data-v="${esc(i.ex)}" style="text-align:left;min-height:36px"><b>${esc(EX(i.ex).name)}</b></button>${p?`<div>${p.kinds.map(k=>`<span class="pr">${k}</span>`).join(' ')}</div>`:''}${i.sets.map((q,n)=>q.alt?altCard(i,x,n):`<div class="row sp small num"><span>${setTxt(q,i.ex)}</span><span class="mute">${tagTxt(q)}</span></div>`).join('')}</div>`}).join('')}</div>${w.demo?'':`<div class="row sp"><button class="link" data-a="editWo">Edit workout</button><button class="link danger" data-a="rmWo">Delete workout</button></div>`}</div>`,foot:'<button class="btn" data-a="repeat">Do this workout again</button>'};
+    return{title:w.name,body:`<div class="stack"><p class="mute">${new Date(w.start).toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})}${w.demo?', sample workout':''}</p><div class="recs"><div><b class="num">${nSets(w)}</b><span>working ${nSets(w)===1?'set':'sets'}</span></div><div><b class="num">${big(vol(w))} ${unit()}</b><span>working volume</span></div></div>${w.joined?`<p class="note">This was saved on two devices, so both copies were combined into one workout. Every logged set is here.${nAlt(w)?` ${plural(nAlt(w),'set')} below ${nAlt(w)===1?'needs':'need'} your choice.`:''}</p>`:''}${w.note?`<p class="big">${esc(w.note)}</p>`:''}
+    <div class="exs">${w.items.map((i,x)=>{const p=w.items.findIndex(q=>q.ex===i.ex)===x&&prs.find(q=>q.ex===i.ex);return`<div class="card"><button data-a="exd" data-v="${esc(i.ex)}"><b>${esc(EX(i.ex).name)}</b></button>${p?`<div>${p.kinds.map(k=>`<span class="pr">${k}</span>`).join(' ')}</div>`:''}${i.sets.map((q,n)=>q.alt?altCard(i,x,n):`<div class="row sp num sr"><span>${setTxt(q,i.ex)}</span><span class="mute">${tagTxt(q)}</span></div>`).join('')}</div>`}).join('')}</div>${w.demo?'':`<div class="row sp"><button class="link" data-a="editWo">Edit workout</button><button class="link danger" data-a="rmWo">Delete workout</button></div>`}</div>`,foot:'<button class="btn" data-a="repeat">Do this workout again</button>'};
   },
   finish(s){
     const a=active();if(!a)return{title:'Finish',body:''};const inc=s.inc=s.inc||{},L=loose(a),B=broken(a),w=build(taken(a,inc)),open=a.items.reduce((n,i)=>n+i.sets.filter(x=>!x.done).length,0)-L.length,prs=workoutPRs(all(),toUnit(w),isBW);
-    return{title:a.edit?'Save changes':'Finish workout',body:w.items.length||L.length||B.length?`<div class="stack"><h1>${esc(a.name)}</h1>${B.length?brokenList(a,B):''}${L.length?looseList(a,L,inc):''}<div class="recs"><div><b class="num">${nSets(w)}</b><span>working sets</span></div><div><b class="num">${big(vol(w))} ${a.unit}</b><span>working volume</span></div><div><b class="num">${mins(w.dur)}</b><span>duration</span></div><div><b class="num">${prs.length}</b><span>exercises with a record</span></div></div>
-    ${prs.length?`<div>${prs.map(p=>`<div class="li" style="display:block"><b>${esc(EX(p.ex).name)}</b>${p.kinds.map(k=>`<span class="pr">${k}</span>`).join(' ')}</div>`).join('')}</div>`:''}
+    return{title:a.edit?'Save changes':'Finish workout',body:w.items.length||L.length||B.length?`<div class="stack"><h1>${esc(a.name)}</h1>${B.length?brokenList(a,B):''}${L.length?looseList(a,L,inc):''}<div class="recs"><div><b class="num">${nSets(w)}</b><span>working ${nSets(w)===1?'set':'sets'}</span></div><div><b class="num">${big(vol(w))} ${a.unit}</b><span>working volume</span></div><div><b class="num">${mins(w.dur)}</b><span>duration</span></div><div><b class="num">${prs.length}</b><span>${prs.length===1?'exercise':'exercises'} with a record</span></div></div>
+    ${w.items.length?`<div class="exs">${w.items.map((i,x)=>{const p=w.items.findIndex(q=>q.ex===i.ex)===x&&prs.find(q=>q.ex===i.ex);return`<div class="card"><b>${esc(EX(i.ex).name)}</b><span class="mute num">${i.sets.map(q=>(q.t==='warm'?'warm-up ':'')+setTxt(q,i.ex)).join(', ')}</span>${p?`<div>${p.kinds.map(k=>`<span class="pr">${k}</span>`).join(' ')}</div>`:''}</div>`}).join('')}</div>`:''}
     ${open?`<p class="note">${plural(open,L.length?'other set':'set')} not ticked off. ${open===1?'It':'They'} won’t be saved.</p>`:''}<label class="field">Notes<textarea id="fnote" data-i="note" rows="3" maxlength="500" placeholder="Energy, pain, seat settings">${esc(a.note||'')}</textarea></label></div>`:'<p class="big">No sets are ticked off yet. Go back and tap the check mark beside each set you finish.</p>',foot:w.items.length||L.length||B.length?`<button class="btn" data-a="save">Save workout</button>`:''};
+  },
+  checkin(){
+    const r=today()||{},R=readiness(r);
+    const q=k=>`<div class="field" role="group" aria-label="${READY[k].q}">${READY[k].q}<div class="opts">${READY[k].o.map(([v,l])=>`<button data-a="ready" data-k="${k}" data-v="${v}" aria-pressed="${r[k]===v}">${l}</button>`).join('')}</div></div>`;
+    return{title:'Today’s check-in',body:`<div class="stack"><p class="mute">Answer what you like and leave the rest. It is saved with your training log, and the coach sees it when you ask something.</p>${Object.keys(READY).map(k=>q(k)+(k==='soreness'&&r.soreness?`<div class="field" role="group" aria-label="Which muscles are sore">Which muscles?<div class="row wrap" style="gap:8px">${MUSCLES.map(m=>`<button class="chip" data-a="sore" data-v="${m}" aria-pressed="${!!r.sore?.includes(m)}">${m}</button>`).join('')}</div></div>`:'')).join('')}
+    ${R?`<div class="card"><h2>${READY_TEXT[R.level][0]}</h2><p class="mute">${R.why.length?`Because of ${esc(R.why.join(', '))}. `:''}${READY_TEXT[R.level][1]}</p></div>`:''}<p class="mute">This is a training guide, not medical advice. If something hurts sharply or doesn’t settle, stop that movement and see a professional.</p>${answered(r)?'<button class="link danger" data-a="clearReady">Clear today’s check-in</button>':''}</div>`,foot:'<button class="btn" data-a="back">Done</button>'};
+  },
+  adjust(s){ // each suggestion can be taken or left; nothing changes until the workout is started
+    const d=nextDay(),its=varOf(d).items,R=readiness(today()),ch=changesToday(),off=s.off=s.off||{},n=ch.filter(c=>!off[c.i]).length;
+    return{title:'Suggestions for today',body:R&&ch.length?`<div class="stack"><p>You reported ${esc((R.why.length?R.why:['sore muscles']).join(', '))}. These changes would make ${esc(d.name)} easier to recover from. Take the ones you agree with.</p>${ch.map(c=>{const i=its[c.i],on=!off[c.i];return`<div class="card sug"><b>${esc(EX(i.ex).name)}</b><p class="num">${[c.sets!==i.sets?`${i.sets} → ${plural(c.sets,'set')}`:'',c.rir!==i.rir?`${i.rir} → ${c.rir} reps in reserve`:''].filter(Boolean).join(', ')}</p><p class="mute">${esc(c.why)}</p><div class="opts"><button data-a="sug" data-v="${c.i}" data-k="1" aria-pressed="${on}">Use it</button><button data-a="sug" data-v="${c.i}" data-k="" aria-pressed="${!on}">Keep as planned</button></div></div>`}).join('')}</div>`:'<p class="big">No changes to suggest. Train as planned.</p>',
+      foot:ch.length?`<button class="btn alt" data-a="keepPlan">Keep my plan</button><button class="btn" data-a="useSug" ${n?'':'disabled'}>Review workout</button>`:''};
   },
   sync(){
     const p=Store.phase(),n=Store.waiting(),row=(ok,b,t)=>`<div class="li"><span class="dot ${ok?'full':''}">${ok?ico.ck:''}</span><span class="grow"><b>${b}</b><span class="mute">${t}</span></span></div>`;
     return{title:'Saving and sync',body:`<div class="stack"><div class="card"><h2>${SYNC[p][0].replace('…','')}</h2><p class="mute">${SYNC[p][1]}</p></div><div class="card list">${row(Store.localOK!==false,'On this device',Store.localOK!==false?'Saved after every change, also without a connection':'This device is not keeping data')}${row(p==='synced','In your Claude account',p==='synced'?`Up to date${Store.last?', confirmed '+new Date(Store.last).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):''}`:p==='local'?'Not connected':n?`${plural(n,'change')} not there yet`:'Checking for changes from your other devices')}</div>
     ${['offline','failed','unsaved'].includes(p)&&Store.host?'<button class="btn" data-a="syncNow">Try again now</button>':''}<p class="mute">If two devices change the same workout, both versions are kept and combined. You choose when the numbers differ.</p></div>`};
   },
-  settings(){const p=profile();return{title:'Profile and settings',body:`<div class="stack"><label class="field">Name<input id="p-name" data-i="p" data-k="name" maxlength="30" autocomplete="given-name" value="${esc(p.name||'')}"></label>
+  settings(){const p=profile(),lim=planLimits(p);return{title:'Profile and settings',body:`<div class="stack"><label class="field">Name<input id="p-name" data-i="p" data-k="name" maxlength="30" autocomplete="given-name" value="${esc(p.name||'')}"></label>
     <label class="field">Main goal<select id="p-goal" data-i="p" data-k="goal"><option value="">Choose</option>${['Build muscle','Get stronger','Muscle and strength','Lose fat, keep muscle','General fitness'].map(x=>`<option ${x===p.goal?'selected':''}>${x}</option>`).join('')}</select></label>
     <label class="field">Experience<select id="p-level" data-i="p" data-k="level"><option value="">Choose</option>${['Under 1 year','1 to 3 years','3 to 5 years','Over 5 years'].map(x=>`<option ${x===p.level?'selected':''}>${x}</option>`).join('')}</select></label>
     <label class="field">Equipment and preferences for the coach<textarea id="p-gym" data-i="p" data-k="gym" rows="4" maxlength="1500" placeholder="Machines my gym has, exercises I like or avoid, time per session">${esc(p.gym||'')}</textarea></label>
+    <div class="card"><h2>Workout plan limits</h2><p class="mute">You get a note when a plan goes over them, and the coach plans within them. ${p.limits?'Set by you.':'Based on your experience.'}</p>${stepper('Working sets',lim.sets,'sets','','limit')}${stepper('Exercises',lim.exercises,'exercises','','limit')}${stepper('Minutes',lim.minutes,'minutes','','limit')}${p.limits?'<button class="link" data-a="limitReset">Use the suggested limits</button>':''}</div>
     <div class="field">Units<div class="row">${['lb','kg'].map(u=>`<button class="chip" data-a="unit" data-v="${u}" aria-pressed="${unit()===u}">${u==='lb'?'Pounds (lb)':'Kilograms (kg)'}</button>`).join('')}</div></div>
     <div class="field">Rest timer sound<div class="row">${[[1,'On'],[0,'Off']].map(([v,l])=>`<button class="chip" data-a="sound" data-v="${v}" aria-pressed="${(p.sound!==false)===!!v}">${l}</button>`).join('')}</div></div>
     ${p.demo===false?'<button class="link" data-a="showDemo">Show sample history again</button>':'<button class="link" data-a="clearDemo">Clear sample history</button>'}
@@ -468,7 +508,17 @@ setInterval(tick,250);
 
 /* ---------- taps ---------- */
 const A={
-  tab(d){ui.tab=d.v;render()},back,settings(){open({type:'settings'})},sync(){open({type:'sync'})},syncNow(){Store.retry()},splits(){open({type:'splits'})},library(){open({type:'library'})},history(){histN=60;open({type:'history'})},more(){histN+=60;sheet()},
+  tab(d){ui.tab=d.v;render()},back,settings(){open({type:'settings'})},sync(){open({type:'sync'})},syncNow(){Store.retry()},
+  // readiness
+  checkin(){open({type:'checkin'})},skipReady(){checkin({skip:true});render();toast('Skipped for today',()=>{checkin(null);render()})},
+  ready(d){const v=+d.v,r=today()||{};checkin({[d.k]:r[d.k]===v?null:v,kept:false});sheet();sheetEl.querySelector(`[data-a=ready][data-k=${d.k}][data-v="${v}"]`)?.focus({preventScroll:true})},
+  sore(d){const l=today()?.sore||[];checkin({sore:l.includes(d.v)?l.filter(m=>m!==d.v):[...l,d.v],kept:false});sheet()},
+  clearReady(){const old=today();checkin(null);pop();toast('Check-in cleared',()=>{checkin(old);render()})},
+  adjust(){open({type:'adjust'})},sug(d){cur().off[d.v]=!d.k;sheet()},
+  keepPlan(){checkin({kept:true});pop();toast('Keeping your plan')},
+  useSug(){const s=cur(),x=nextDay(),v=varOf(x),items=applyChanges(v.items,changesToday().filter(c=>!s.off[c.i]));ui.stack.pop();planSheet({today:{split:curSplit().id,day:x.id}},x.name,items)},
+  limit(d){const p=profile(),[lo,hi,by]=LIMIT_RANGE[d.f];put('profile',{...p,limits:{...p.limits,[d.f]:Math.min(hi,Math.max(lo,planLimits(p)[d.f]+by*d.v))}});sheet();sheetEl.querySelector(`[data-a=limit][data-f=${d.f}][data-v="${d.v}"]`)?.focus({preventScroll:true})},
+  limitReset(){const{limits,...p}=profile();put('profile',p);sheet()},splits(){open({type:'splits'})},library(){open({type:'library'})},history(){histN=60;open({type:'history'})},more(){histN+=60;sheet()},
   day(d){daySheet(curSplit(),d.v)},var(d){setVar(d.d,d.v);render()},
   startNext(){const s=curSplit(),x=nextDay(),v=varOf(x);start(x.name,v.items,{split:s.id,day:x.id})},startEmpty(){start('Workout',[])},
   exd(d){open({type:'exercise',id:d.v})},wo(d){open({type:'detail',id:d.v})},
@@ -483,7 +533,7 @@ const A={
   focus(d){ui.x=+d.x;ui.s=+d.s;ui.opts=false;render()},
   opts(){ui.opts=!ui.opts;render()},
   unfocus(){const a=active(),x=openX(a),i=openS(a.items[x]),s=a.items[x].sets[i];
-    const need=(f,m)=>{toast(m);fieldErr(f,x,i,m);$(`#${f}${x}-${i}`).focus()};
+    const need=(f,m)=>{$('#toast').className='';fieldErr(f,x,i,m);$(`#${f}${x}-${i}`).focus()};
     if(junk(s,'r'))return need('r',entryErr(s,'r'));
     if(!logged(s))return need('r','Enter the reps first');
     if(junk(s,'w'))return need('w',entryErr(s,'w'));
@@ -502,7 +552,7 @@ const A={
   tick(d){
     audio();const x=+d.x,i=+d.s,a=active(),it=a.items[x],s=it.sets[i];
     if(s.done){ui.x=x;ui.s=i;return mut(a=>{const q=a.items[x].sets[i];q.done=false;delete q.ask})}
-    const g=ghost(it,i),conf=s.ok&&s.ok===s.w+'x'+s.r,w=num(s.w)??(conf?Number(s.w):g.w),r=num(s.r,'r')??(conf?Number(s.r):g.r),need=(f,m)=>{ui.x=x;ui.s=i;render();toast(m);fieldErr(f,x,i,m);$(`#${f}${x}-${i}`).focus()};
+    const g=ghost(it,i),conf=s.ok&&s.ok===s.w+'x'+s.r,w=num(s.w)??(conf?Number(s.w):g.w),r=num(s.r,'r')??(conf?Number(s.r):g.r),need=(f,m)=>{ui.x=x;ui.s=i;render();$('#toast').className='';fieldErr(f,x,i,m);$(`#${f}${x}-${i}`).focus()};
     for(const f of['w','r'])if(junk(s,f))return need(f,entryErr(s,f));
     if(w==null)return need('w','Enter the weight first');
     if(!r||r<1)return need('r','Enter the reps first');
@@ -610,16 +660,19 @@ const A={
   rmVar(){const s=cur(),old=splits(),vr=s.src.vr;editSplits(a=>{const x=a.find(q=>q.id===s.src.split).days.find(q=>q.id===s.src.day);x.vars=x.vars.filter(v=>v.id!==vr)});s.dirty=false;A.planVar({v:srcDay(s.src).vars[0].id});toast('Variation deleted',()=>{put('splits',old);render()})},
   makeNext(){const s=cur().src;put('rotation',{...rotation(),split:s.split,next:{...rotation().next,[s.split]:s.day}});render();toast('Next up: '+srcDay(s).name)},
   planSave(){const s=cur();
-    if(s.src.day)saveDay(s);else{const items=materialize(s.items),id=s.src.saved||'t-'+uid();s.items=items;put('saved',[...saved().filter(x=>x.id!==id),{id,name:s.name||'Workout',items}]);s.src={saved:id};s.dirty=false}
+    if(s.src.day)saveDay(s);else{const items=materialize(s.items),id=s.src.saved||'t-'+uid();s.items=items;put('saved',[...saved().filter(x=>x.id!==id),{id,name:s.name||'Workout',items}]);s.src={saved:id,...(s.src.today?{today:s.src.today}:{})};s.dirty=false}
     sheet();toast(s.src.saved?'Saved. Find it in the Workout tab.':'Changes saved')},
-  planStart(){const s=cur(),nx=s.src.day&&s.src.split===rotation().split&&nextDay().id===s.src.day;start(s.name.trim(),s.items,nx?{split:s.src.split,day:s.src.day}:null)},
+  planStart(){const s=cur(),nx=s.src.day&&s.src.split===rotation().split&&nextDay().id===s.src.day;start(s.name.trim(),s.items,nx?{split:s.src.split,day:s.src.day}:s.src.today||null)},
   saved(d){const w=saved().find(x=>x.id===d.v);planSheet({saved:w.id},w.name,w.items)},
   rmSaved(){const id=cur().src.saved,old=saved();put('saved',old.filter(x=>x.id!==id));pop();toast('Deleted',()=>{put('saved',old);render()})},
   // coach
   prompt(d){ask(d.v)},stop(){Coach.ctl?.abort()},askEx(d){ask(`How am I progressing on ${EX(d.v).name}, and what should I aim for next time?`)},
   newChat(){const old=chat();Coach.ctl?.abort();busy=null;put('chat',[]);render();toast('Chat cleared',()=>{put('chat',old);render()})},
   review(d){const p=chat()[d.v].plan;planSheet({ai:JSON.stringify(p)},p.name,p.items)},
-  planGo(d){const p=chat()[d.v].plan;start(p.name,p.items,null)},
+  planGo(d){const p=chat()[d.v].plan,l=issues(p.items),go=()=>start(p.name,p.items,null);if(!l.length)return go();
+    dialog('Start this workout as it is?',l.slice(0,3).map(x=>x.title+'.').join(' ')+(l.length>3?` And ${l.length-3} more.`:''),[['Review and edit',()=>A.review(d),'main'],['Start anyway',go],['Not now',()=>{}]])},
+  planNo(d){const c=clone(chat()),m=c[d.v];if(m.no)delete m.no;else m.no=true;put('chat',c);render()},
+  fixPlan(d){const p=chat()[d.v].plan;ask(`Please adjust "${p.name}". These points came up: ${issues(p.items).map(x=>x.title).join('; ')}. Tell me what you changed and why.`)},
   retry(){const c=chat(),i=c.findLastIndex(m=>m.me);if(i<0||busy)return;const t=c[i].text;put('chat',c.slice(0,i));ask(t)}
 };
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&!b.disabled)A[b.dataset.a]?.({...b.dataset})});
@@ -647,6 +700,20 @@ document.addEventListener('input',e=>{const f=IN[e.target.dataset?.i];if(f)f(e.t
 // Updates the later sets' suggested numbers in place, so the keyboard and the tapped button survive.
 function refreshRows(x){const it=active()?.items[x];it?.sets.forEach((_,i)=>{const e=$(`#v${x}-${i}`);if(e)e.textContent=nowTxt(it,i)})}
 document.addEventListener('change',e=>{if(e.target.matches?.('.focus input')){const{i:f,x,s}=e.target.dataset,q=active()?.items[x]?.sets[s];if(q)fieldErr(f,x,s,entryErr(q,f));refreshRows(+x)}});
+
+/* ---------- keyboard ---------- */
+// iOS lays the keyboard over the page. The app is resized to what is left, and the box being typed in stays in view.
+function fit(){
+  const v=window.visualViewport,r=document.documentElement;if(!v||v.scale>1.05)return;
+  const typing=document.activeElement?.matches?.('input,textarea'),kb=typing&&(innerHeight-v.height>120||innerHeight<tall-120),was=r.classList.contains('kb');
+  if(!typing)tall=Math.max(innerHeight,v.height);
+  r.classList.toggle('kb',!!kb);
+  if(innerHeight-v.height>120){r.style.setProperty('--h',v.height+'px');r.style.setProperty('--top',v.offsetTop+'px')}else{r.style.removeProperty('--h');r.style.removeProperty('--top')}
+  if(kb&&!was)document.activeElement.closest('.big2,.field,.ask,.search')?.scrollIntoView({block:'nearest'});
+}
+let tall=innerHeight;
+for(const e of['resize','scroll'])window.visualViewport?.addEventListener(e,fit);
+addEventListener('orientationchange',()=>{tall=0});document.addEventListener('focusout',()=>setTimeout(fit,60));
 
 /* ---------- start ---------- */
 // Which exercise and set were open, kept on this device only, so a refresh returns to the same spot.
