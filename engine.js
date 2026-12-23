@@ -15,17 +15,23 @@ const ENTRY_MAX={w:{lb:3000,kg:1400},r:500};
 // f: 'w' for a weight, 'r' for reps. Returns {n} (null when empty), or {n:null, why} when it cannot be used.
 function readEntry(v,f='w',unit='lb'){
   const bad=why=>({n:null,why}),what=f==='r'?'reps':'weight';
-  if(typeof v==='number')return Number.isFinite(v)&&v>=0?{n:v}:bad(`Enter the ${what} as a number`);
-  const t=String(v??'').trim().replace(/[٠-٩]/g,c=>c.charCodeAt(0)-0x660).replace(/[۰-۹]/g,c=>c.charCodeAt(0)-0x6f0).replace(/٫/g,'.');
-  if(!t)return{n:null};
-  if(/^[-−–]\s*[\d.,]+$/.test(t))return bad(`The ${what} can’t be a negative number`);
-  if(/^\d{1,3}([.,]\d{3})+$/.test(t)&&!/^0/.test(t))return bad(f==='r'?'Enter the reps as a whole number':`Is that ${t.replace(/[.,]/g,'')}? Enter the weight as a number without a thousands mark`);
-  if(!/^(\d+([.,]\d*)?|[.,]\d+)$/.test(t))return bad(`Enter the ${what} as a number, like ${f==='r'?'8':'62.5'}`);
-  const n=Number(t.replace(',','.'));
+  let n=v;
+  if(typeof v==='number'){
+    if(!Number.isFinite(v))return bad(`Enter the ${what} as a number`);
+    if(v<0)return bad(`The ${what} can’t be a negative number`);
+  }else{
+    const t=String(v??'').trim().replace(/[٠-٩]/g,c=>c.charCodeAt(0)-0x660).replace(/[۰-۹]/g,c=>c.charCodeAt(0)-0x6f0).replace(/٫/g,'.');
+    if(!t)return{n:null};
+    if(/^[-−–]\s*[\d.,]+$/.test(t))return bad(`The ${what} can’t be a negative number`);
+    if(/^\d{1,3}([.,]\d{3})+$/.test(t)&&!/^0/.test(t))return bad(f==='r'?'Enter the reps as a whole number':`Is that ${t.replace(/[.,]/g,'')}? Enter the weight as a number without a thousands mark`);
+    if(!/^(\d+([.,]\d*)?|[.,]\d+)$/.test(t))return bad(`Enter the ${what} as a number, like ${f==='r'?'8':'62.5'}`);
+    n=Number(t.replace(',','.'));
+  }
+  // The same rules for typed text and for numbers.
   if(f==='r'&&!Number.isInteger(n))return bad('Enter the reps as a whole number');
-  if(f==='w'&&/[.,]\d{3,}$/.test(t))return bad('Enter the weight as a number with at most two decimals');
   const max=f==='r'?ENTRY_MAX.r:ENTRY_MAX.w[unit]||ENTRY_MAX.w.lb;
   if(n>max)return bad(`Enter ${max.toLocaleString('en-US')}${f==='r'?' reps':' '+unit} or less`);
+  if(f==='w'&&(/[.,]\d{3,}\s*$/.test(v)||Math.round(n*100)/100!==n))return bad('Enter the weight as a number with at most two decimals');
   return{n};
 }
 

@@ -6,7 +6,7 @@ const X=code=>vm.runInContext(code,ctx),J=code=>JSON.parse(X(`JSON.stringify(${c
 const read=(v,f='w',u='lb')=>J(`readEntry(${JSON.stringify(v)},'${f}','${u}')`);
 
 test('weights: whole and decimal numbers with any decimal mark',()=>{
-  for(const[v,n]of[['60',60],['62.5',62.5],['62,5',62.5],['1.25',1.25],[' 45 ',45],['.5',.5],[',5',.5],['60.',60],['0',0],['007',7],['٦٢٫٥',62.5],['۶۰',60],[61.234,61.234]])assert.equal(read(v).n,n,String(v));
+  for(const[v,n]of[['60',60],['62.5',62.5],['62,5',62.5],['1.25',1.25],[' 45 ',45],['.5',.5],[',5',.5],['60.',60],['0',0],['007',7],['٦٢٫٥',62.5],['۶۰',60]])assert.equal(read(v).n,n,String(v));
 });
 test('weights: anything that is not wholly a number is refused, never cut short',()=>{
   for(const v of['12abc','abc','1e3','5 0','62.5.5','1..5','50lb','--5','+5','0x10','Infinity','NaN','.',',','5/2','62.555']){const r=read(v);assert.equal(r.n,null,v);assert.match(r.why,/number/,v)}
@@ -20,6 +20,25 @@ test('negative and impossible values are refused with a reason',()=>{
 });
 test('reps are whole numbers',()=>{assert.equal(read('8','r').n,8);assert.equal(read('8.0','r').n,8);for(const v of['8.5','8,5','8-10','8x','1,200'])assert.equal(read(v,'r').n,null,v)});
 test('empty is empty, not an error',()=>{for(const v of['','  ',null,undefined]){const r=read(v);assert.equal(r.n,null);assert.equal(r.why,undefined)}});
+// Numbers are evaluated in the page's own code: JSON can't carry NaN, Infinity or -0.
+const readNum=(code,f='w',u='lb')=>J(`readEntry(${code},'${f}','${u}')`);
+test('numeric inputs: valid weights and reps are kept as they are',()=>{
+  for(const n of[0,2.5,45,62.5,61.25,1350,3000])assert.deepEqual(readNum(n),{n},String(n));
+  for(const n of[0,1,8,30,500])assert.deepEqual(readNum(n,'r'),{n},String(n));
+  assert.deepEqual(readNum(1400,'w','kg'),{n:1400});assert.equal(readNum('-0').n,0);
+});
+test('numeric inputs: fractional reps are refused',()=>{for(const n of[8.5,.5,7.999,1.125]){const r=readNum(n,'r');assert.equal(r.n,null,String(n));assert.match(r.why,/whole number/)}});
+test('numeric inputs: out-of-range values are refused with the limit',()=>{
+  assert.match(readNum(3000.5).why,/3,000 lb or less/);assert.match(readNum(1e21).why,/3,000 lb or less/);assert.match(readNum(1400.5,'w','kg').why,/1,400 kg or less/);assert.match(readNum(501,'r').why,/500 reps or less/);
+  for(const[v,f]of[[-20,'w'],[-.5,'w'],[-5,'r'],[-1e-7,'w'],[-1e21,'w']]){const r=readNum(v,f);assert.equal(r.n,null);assert.match(r.why,/negative/,String(v))}
+  for(const v of['NaN','Infinity','-Infinity'])for(const f of['w','r'])assert.equal(readNum(v,f).n,null,v);
+});
+test('numeric and typed inputs get the same answer',()=>{
+  for(const f of['w','r'])for(const u of['lb','kg'])for(const n of[0,1,8,8.5,45,62.5,61.25,-3,-2.5,499,500,501,1400,1401,3000,3001])assert.deepEqual(readNum(n,f,u),read(String(n),f,u),`${n} ${f} ${u}`);
+  // Three decimals are refused either way. Only typed text can be a thousands mark, so only there is it asked about.
+  for(const n of[1.125,62.555]){assert.match(readNum(n).why,/two decimals/);assert.match(read(String(n)).why,/thousands/)}
+  assert.match(read('99999999999999999999999').why,/3,000 lb or less/);
+});
 test('unusual but possible entries are still questioned',()=>{
   assert.equal(X("unusual({t:'work',w:1350,r:8},[{w:135,r:10}],[],'lb','Barbell').f"),'w');assert.equal(X("unusual({t:'work',w:140,r:8},[{w:135,r:10}],[],'lb','Barbell')"),null);
 });
