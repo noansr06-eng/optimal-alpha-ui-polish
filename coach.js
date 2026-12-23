@@ -31,21 +31,32 @@ function coachContext(d){
   L.push('LIBRARY id|name|muscle|equipment'+(favs.length?' (favorites: '+favs.join(', ')+')':'')+':\n'+lib.map(e=>`${e.id}|${e.name}|${e.muscle}|${e.equip}`).join('\n'));
   return L.join('\n');
 }
+// Finds the workout in a reply: normally a fenced block, now and then bare JSON. Other code blocks are left as text.
+function findPlan(text){
+  for(const m of text.matchAll(/```(\w*)[^\S\n]*\n?([\s\S]*?)(?:```|$)/g))
+    if(m[1]==='workout'||/^\s*\{[\s\S]*"items"/.test(m[2]))return{at:m.index,end:m.index+m[0].length,body:m[2]};
+  const i=text.search(/\{\s*"name"\s*:[\s\S]*"items"\s*:/);
+  return i<0?null:{at:i,end:Math.max(i,text.lastIndexOf('}'))+1,body:text.slice(i)};
+}
+function cleanPlan(j,lib){
+  const n=(v,lo,hi,d)=>Number.isFinite(+v)&&v!=null?Math.min(hi,Math.max(lo,Math.round(+v))):d;
+  const items=(j.items||[]).slice(0,14).map(x=>{
+    const nm=String(x.name||'').slice(0,60),e=lib.find(e=>e.id===x.id)||lib.find(e=>e.name.toLowerCase()===nm.toLowerCase());
+    if(!e&&!nm)return null;const lo=n(x.lo,1,50,8),hi=Math.max(lo,n(x.hi,1,60,12));
+    return{ex:e?e.id:null,name:e?e.name:nm,muscle:e?e.muscle:MUSCLES.includes(x.muscle)?x.muscle:'Chest',equip:e?e.equip:EQUIP.includes(x.equipment)?x.equipment:'Machine',sets:n(x.sets,1,8,3),lo,hi,rest:n(x.rest,15,480,120),rir:n(x.rir,0,5,2),why:String(x.why||'').slice(0,240)}}).filter(Boolean);
+  if(!items.length)throw Error('empty workout');
+  return{name:String(j.name||'Coach workout').slice(0,50),items};
+}
 // Splits a reply into the visible text and, if there is one, the workout it contains.
 function parseReply(text,lib,done){
-  const i=text.indexOf('```');if(i<0)return{text};
-  const shown=text.slice(0,i).trim(),body=text.slice(i+3).replace(/^\w*\s*/,'');
-  if(!done)return{text:shown,building:true};
-  try{
-    const j=JSON.parse(body.slice(body.indexOf('{'),body.lastIndexOf('}')+1));
-    const n=(v,lo,hi,d)=>Number.isFinite(+v)&&v!=null?Math.min(hi,Math.max(lo,Math.round(+v))):d;
-    const items=(j.items||[]).slice(0,14).map(x=>{
-      const nm=String(x.name||'').slice(0,60),e=lib.find(e=>e.id===x.id)||lib.find(e=>e.name.toLowerCase()===nm.toLowerCase());
-      if(!e&&!nm)return null;const lo=n(x.lo,1,50,8),hi=Math.max(lo,n(x.hi,1,60,12));
-      return{ex:e?e.id:null,name:e?e.name:nm,muscle:e?e.muscle:MUSCLES.includes(x.muscle)?x.muscle:'Chest',equip:e?e.equip:EQUIP.includes(x.equipment)?x.equipment:'Machine',sets:n(x.sets,1,8,3),lo,hi,rest:n(x.rest,15,480,120),rir:n(x.rir,0,5,2),why:String(x.why||'').slice(0,240)}}).filter(Boolean);
-    if(!items.length)throw 0;
-    return{text:shown,plan:{name:String(j.name||'Coach workout').slice(0,50),items}};
-  }catch{return{text:(shown+'\n\nThe workout came back incomplete. Ask again to get a fresh one.').trim()}}
+  if(!done){ // still arriving: hide the block as soon as it starts
+    const i=text.search(/```(?:w|j|\s*\{|\s*$)|\{\s*"name"\s*:/);
+    return i<0?{text}:{text:text.slice(0,i).trim(),building:/```[wj]|\{/.test(text.slice(i))};
+  }
+  const f=findPlan(text);if(!f)return{text};
+  const shown=(text.slice(0,f.at).trim()+'\n\n'+text.slice(f.end).trim()).trim();
+  try{return{text:shown,plan:cleanPlan(JSON.parse(f.body.slice(f.body.indexOf('{'),f.body.lastIndexOf('}')+1)),lib)}}
+  catch{return{text:(shown+'\n\nThe workout came back incomplete. Ask again to get a fresh one.').trim(),err:true}}
 }
 const COACH_ERR={not_granted:'The coach needs your permission to use Claude. Reopen OPTIMAL and choose Allow when asked.',sampling_disabled:'Claude is not available on this account right now.',rate_limited:'You have reached a Claude usage limit. Try again later. Logging still works.',session_expired:'Your Claude session ended. Sign in again to use the coach.',refused:'The coach could not answer that. Try asking another way.'};
 const Coach={

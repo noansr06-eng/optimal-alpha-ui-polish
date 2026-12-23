@@ -38,3 +38,4 @@ const Store={
 };
 addEventListener('online',()=>Store.flush());
 document.addEventListener('visibilitychange',()=>Store.flush());
+addEventListener('pagehide',()=>Store.flush());
