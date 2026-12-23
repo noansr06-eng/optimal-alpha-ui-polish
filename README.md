@@ -4,13 +4,14 @@ A mobile workout tracker and AI strength coach. Plain HTML, CSS and JavaScript, 
 
 | File | What it holds |
 |---|---|
-| `index.html`, `styles.css` | Page shell and the dark visual system |
+| `index.html`, `styles.css` | Page shell and the dark visual system, iPhone safe areas |
 | `fonts/` | Instrument Sans and its license |
 | `data.js` | Exercise library, starter splits, sample history |
 | `guides.js` | Setup, steps and key cue for each library exercise |
 | `art.js` | Exercise drawings, moving demonstrations and the muscle map |
-| `engine.js` | Records, volume, 1RM estimates, progression suggestions, combining two copies of a workout |
-| `store.js` | Saves on the device, then syncs to the person's Claude account. Each device writes only its own open workout; two finished copies of one workout are combined |
+| `engine.js` | Reading typed numbers (`readEntry`, `ENTRY_MAX`), records, volume, 1RM estimates, progression suggestions, combining two copies of a workout |
+| `plans.js` | Daily readiness check-in and its suggestions, plan limits and checks (`PLAN_LIMITS`, `PLAN_RULES`) |
+| `store.js` | Saves on the device, then syncs to the person's Claude account. Each device writes only its own open workout; two finished copies of one workout are combined. `Store.phase()` says where the data is |
 | `coach.js`, `markdown.js` | AI coach prompt, reply parsing, safe Markdown rendering |
 | `progress.js` | Progress tab and charts |
 | `app.js` | The other screens and interaction |
@@ -18,6 +19,8 @@ A mobile workout tracker and AI strength coach. Plain HTML, CSS and JavaScript, 
 | `tests/` | Browser tests with a simulated account and scripted coach replies |
 
 The app is hosted as a claude.ai artifact, which provides the account storage and the coach. Pushing here does not update the hosted app.
+
+To continue the project in a new Claude conversation, paste [docs/BRIEF.md](docs/BRIEF.md). For a full account of the Stage 3 changes, see [docs/STAGE-3-REVIEW-BRIEF.md](docs/STAGE-3-REVIEW-BRIEF.md).
 
 ## Run it
 
@@ -29,20 +32,45 @@ python3 -m http.server 8000     # then open http://localhost:8000
 
 Outside Claude, workouts are saved in that browser only, and the coach and account sync are off. This is a web app, not an iPhone installation package.
 
-To update the hosted app, publish `index.html`, `styles.css`, `fonts/` and the `.js` files in this folder (not `tests/`, `docs/` or `preview/`) to the OPTIMAL artifact. It uses the `db`, `sample` and `user` capabilities.
+To update the hosted app, publish `index.html`, `styles.css`, `fonts/` and the `.js` files in this folder (not `tests/`, `docs/`, `preview/` or `package.json`) to the OPTIMAL artifact. It uses the `db`, `sample` and `user` capabilities.
+
+## Saving status
+
+| Shown | Means |
+|---|---|
+| Synced | The account has confirmed every change |
+| Syncing… | Saved on the device, being copied to the account |
+| Waiting to sync | Saved on the device, no connection |
+| Sync failed | Saved on the device, the account refused or dropped the connection. It retries by itself, and Try again now does it at once |
+| Saved on device | No account here |
+| Not saving | The device is not keeping data and the account does not have the latest changes |
+
+## Stored data
+
+One record per thing: `profile`, `splits`, `rotation`, `favs`, `exercises`, `saved`, `chat`, `active` and `w-<id>` per workout. Stage 3 adds `readiness` (`{days: {"2026-01-31": {sleep, quality, energy, soreness, sore, work}}}`, last 60 days), and optional fields: `profile.limits`, and `no` on a chat message whose plan was turned down. Nothing older was changed or needs converting.
+
+## Plan limits
+
+`PLAN_LIMITS` in `plans.js` sets the most sets, exercises, minutes and sets per muscle by experience, and `PLAN_RULES` the thresholds for repetition and sudden increases. Each person can change the first three in Settings. Going over a limit shows a note with the reason. It never changes or blocks a plan.
 
 ## Tests
 
-They need Node and [Playwright](https://playwright.dev) with Chromium. Parts are independent and can run at the same time.
+They need Node 20 or newer. The app itself needs none of this.
 
 ```
-node tests/test.js 1   # workouts, history, splits, library
-node tests/test.js 2   # coach, starting over an open workout, offline
-node tests/test.js 3   # layout from 320 to 430 px (add widths to run some: 3 320,375)
-node tests/test.js 4   # exercise pictures and page, library filters, progress
-node tests/safety.js devices   # also: combine edits recover blocks rir odd open upgrade offline delete layout
+npm ci                       # installs Playwright, the only development dependency
+npm run test:setup           # downloads its Chromium, once (asks for sudo on Linux)
+npm test                     # everything, in parallel; fails if any check fails
+npm run test:unit            # number entry, readiness and plan rules only, under a second
+node tests/run.js stage3     # one group; or one part, such as safety:devices
 ```
 
-`tests/safety.js` covers the RIR question, unusual entries, unlogged sets, several devices on one account, updating from older saved data, offline logging, deleting, reopening in the middle of a workout, and exercises that appear more than once in a workout.
+`TEST_JOBS=2 npm test` runs fewer browsers at once. GitHub Actions runs the same commands on every push (`.github/workflows/test.yml`).
 
-`tests/audit.js` (`core`, `input`, `edit`, `more`, `sync`, `scale`) prints how edge cases behave today. It reports, and does not pass or fail.
+- `tests/unit.test.js`: rules without a browser.
+- `tests/test.js`: workouts, history, splits, library, coach, offline, layout, exercise pictures and Progress.
+- `tests/safety.js`: RIR question, unusual entries, unlogged sets, several devices, older saved data, deleting, reopening mid-workout, repeated exercises.
+- `tests/stage3.js`: number entry, saving status and reconnecting, readiness, plan checks, 44 px targets on 320 to 430 px screens, keyboard.
+- `tests/audit.js` (`core`, `input`, `edit`, `more`, `sync`, `scale`): prints how edge cases behave. It reports, and does not pass or fail.
+
+The browser tests use a simulated account and scripted coach replies in Chromium. They do not cover Safari on a real iPhone.

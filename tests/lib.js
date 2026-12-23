@@ -1,6 +1,7 @@
 const {chromium}=require('playwright');const http=require('http'),fs=require('fs'),path=require('path');
 // Fake host: private db kept in memory across reloads, and a scripted "sample" that records what it was sent.
 // peer: another launch's state. Both then use the same account, and each write reaches the other device live.
+// state.slow delays each write, state.refuse(id) rejects single records, __snapErr() in the page ends the listener.
 // state.dbDown (or down at launch) cuts one device off from the account; state.up() reconnects it.
 exports.launch=async(dir,{docs={},reply='ok',vw=390,vh=844,noClaude=false,dsf=1,peer=null,down=false}={})=>{
   const srv=http.createServer((q,r)=>{const f=path.join(dir,q.url==='/'?'index.html':q.url.split('?')[0]);if(!fs.existsSync(f)){r.writeHead(404);return r.end()}
@@ -10,11 +11,11 @@ exports.launch=async(dir,{docs={},reply='ok',vw=390,vh=844,noClaude=false,dsf=1,
   const p=await ctx.newPage(),errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>m.type()==='error'&&!/404|ERR_/.test(m.text())&&errs.push(m.text()));
   const db=peer?peer.db:JSON.parse(JSON.stringify(docs)),hub=peer?peer.hub:[],state={reply,asked:[],db,errs,hub,dbDown:down};
   state.push=()=>state.dbDown?null:p.evaluate(a=>window.__snap?.(a),db).catch(()=>{});state.up=()=>{state.dbDown=false;return state.push()};hub.push(state);
-  await ctx.exposeFunction('__set',(id,v)=>{if(state.dbDown)throw Error('down');db[id]=v;for(const x of hub)x.push()});await ctx.exposeFunction('__all',()=>state.dbDown?null:db);
+  await ctx.exposeFunction('__set',async(id,v)=>{if(state.slow)await new Promise(r=>setTimeout(r,state.slow));if(state.dbDown||state.refuse?.(id))throw Error('down');db[id]=v;for(const x of hub)x.push()});await ctx.exposeFunction('__all',()=>state.dbDown?null:db);
   await ctx.exposeFunction('__ask',m=>{state.asked.push(m);return typeof state.reply==='function'?state.reply():state.reply});
   if(!noClaude)await ctx.addInitScript(()=>{window.claude={use:async n=>{
     if(n==='user')return{id:async()=>'me'};
-    if(n==='db')return{collection:()=>({doc:id=>({set:v=>__set(id,v)}),onSnapshot:async cb=>{window.__snap=a=>cb({metadata:{fromCache:false},docs:Object.entries(a).map(([id,d])=>({id,data:()=>d}))});const a=await __all();if(a)__snap(a)}})};
+    if(n==='db')return{collection:()=>({doc:id=>({set:v=>__set(id,v)}),onSnapshot:async(cb,err)=>{window.__subs=(window.__subs||0)+1;window.__snapErr=err;window.__snap=a=>cb({metadata:{fromCache:false},docs:Object.entries(a).map(([id,d])=>({id,data:()=>d}))});const a=await __all();if(a)__snap(a)}})};
     if(n==='sample')return async(m,o)=>{const r=await __ask(m);if(r.error)throw{code:r.error};const t=r;for(let i=1;i<=6;i++){if(o.signal?.aborted)throw{code:'cancelled',text:t.slice(0,t.length*i/6)};o.onText({text:t.slice(0,Math.ceil(t.length*i/6))});await new Promise(r=>setTimeout(r,60))}return{text:t}}}}});
   const url='http://localhost:'+srv.address().port+'/';await p.goto(url);await p.waitForSelector('#nav button');await p.waitForTimeout(250);
   return{p,ctx,state,url,close:async()=>{hub.splice(hub.indexOf(state),1);await b.close();srv.close()}}};

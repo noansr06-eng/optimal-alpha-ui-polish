@@ -20,7 +20,7 @@ All values are tokens at the top of `styles.css`. Change a token and the whole a
 | `--done` | `#74d3a0` | Logged, trained, improved |
 | `--rest` family | `#86cdf0` | Rest timer only |
 | `--rec` | `#c9b8ff` | Personal records only |
-| `--warn` | `#f3cf73` | Needs a look: unlogged sets, two versions of a set. Also a favorite's star |
+| `--warn` | `#f3cf73` | Needs a look: unlogged sets, two versions of a set, plan notes. Also a favorite's star |
 | `--bad` | `#ff98a0` | Delete, discard, error |
 
 Text contrast is 6:1 or better on every surface it is used on.
@@ -31,7 +31,7 @@ Instrument Sans, one file in `fonts/` (SIL Open Font License), so the app needs 
 
 ## Space, corners, touch
 
-Side margin 16, gap in a group 8 to 12, between sections 32. Corners: 10 to 14 controls and pictures, 20 cards, 26 bottom dialogs. Everything tappable is at least 44px high; on screens under 375px the weight and reps steppers are 36px wide and the rest buttons 40px.
+Side margin 16, gap in a group 8 to 12, between sections 32. Corners: 10 to 14 controls and pictures, 20 cards, 26 bottom dialogs. Everything tappable is at least 44 by 44px; the eight columns of the weekly chart are the exception, narrower but 148px tall. Under 375px, weight and reps are stacked to make room.
 
 ## Components
 
@@ -45,6 +45,10 @@ Side margin 16, gap in a group 8 to 12, between sections 32. Corners: 10 to 14 c
 | `.tile` | Exercise picture in a row |
 | `.exc` | Exercise card in the library |
 | `.pr`, `.tag`, `.note` | Record, label, side information |
+| `.sync` | Where the data is: a dot and words |
+| `.ready`, `.meter` | Readiness card and its three-step level |
+| `.check` | Things to check in a plan |
+| `.err` | What is wrong with a typed number, under its box |
 
 ## Exercise pictures
 
