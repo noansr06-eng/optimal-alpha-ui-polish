@@ -7,7 +7,7 @@
 // The account has no transactions: the last write wins. So each finished workout also carries b, the versions it was
 // built from. When neither of two versions knows the other, both were changed separately and clash() combines them.
 const canon=v=>JSON.stringify(v,(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.keys(x).sort().map(k=>[k,x[k]])):x);
-const sameData=(a,b)=>canon(a)===canon(b);
+const sameData=(a,b)=>JSON.stringify(a)===JSON.stringify(b)||canon(a)===canon(b);
 const Store={
   KEY:'optimal.v1',docs:{},dirty:{},fresh:true,ready:false,col:null,host:!!window.claude?.use,busy:false,failed:false,slow:false,SLOW:12000,gen:0,tries:0,onRemote(){},onStatus(){},clash:(theirs,ours)=>theirs??ours,
   dev:Math.random().toString(36).slice(2,10)+Date.now().toString(36),old:false, // old: data from before device ids, not yet matched to the account
@@ -55,7 +55,8 @@ const Store={
       seen[id]=1;const l=this.docs[id];
       const own=this.fresh&&!this.ready&&!/^(w-|active)/.test(id);
       const take=()=>{this.docs[id]=JSON.parse(JSON.stringify({u:r.u,v:r.v??null,...(r.b?{b:r.b}:{})}));delete this.dirty[id];got=true};
-      if(l?.b&&r.b&&l.u!==r.u&&id.startsWith('w-')){
+      // Equal stamps are normally the same version, but two devices can stamp different edits alike. Then both count as changed.
+      if(l?.b&&r.b&&id.startsWith('w-')&&(l.u!==r.u||!sameData(l.v,r.v??null))){
         if(l.b.includes(r.u))continue;                 // we already built on theirs
         if(!r.b.includes(l.u)){                        // changed on both sides
           const v=this.clash(r.v??null,l.v);if(sameData(v,r.v??null)){take();continue}
