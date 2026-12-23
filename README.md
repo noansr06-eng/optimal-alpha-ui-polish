@@ -14,6 +14,18 @@ A mobile workout tracker and AI strength coach. Plain HTML, CSS and JavaScript, 
 
 The app is hosted as a claude.ai artifact, which provides the account storage and the coach. Pushing here does not update the hosted app.
 
+## Run it
+
+There is nothing to install or build. Open `index.html` in a browser, or serve the folder:
+
+```
+python3 -m http.server 8000     # then open http://localhost:8000
+```
+
+Outside Claude, workouts are saved in that browser only, and the coach and account sync are off. This is a web app, not an iPhone installation package.
+
+To update the hosted app, publish `index.html`, `styles.css` and the `.js` files in this folder (not `tests/` or `preview/`) to the OPTIMAL artifact. It uses the `db`, `sample` and `user` capabilities.
+
 ## Tests
 
 They need Node and [Playwright](https://playwright.dev) with Chromium. Parts are independent and can run at the same time.
