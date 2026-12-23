@@ -1,6 +1,6 @@
 # OPTIMAL: brief for ChatGPT
 
-Everything needed to review the project without other context. Repository: https://github.com/noansr06-eng/optimal-alpha-ui-polish, branch `claude/epic-hopper-9vyoq8`.
+Everything needed to review the project without other context. Repository: https://github.com/noansr06-eng/optimal-alpha-ui-polish, branch `main`.
 
 ## What OPTIMAL is
 
@@ -36,8 +36,8 @@ A mobile workout tracker with an AI strength coach. Plain HTML, CSS and JavaScri
 ## Look at these
 
 - The app's code is in the root of the branch. `docs/DESIGN.md` has the design rules.
-- Real screens from the app: https://raw.githubusercontent.com/noansr06-eng/optimal-alpha-ui-polish/claude/epic-hopper-9vyoq8/preview/optimal-preview.png
-- All 3D exercises: https://raw.githubusercontent.com/noansr06-eng/optimal-alpha-ui-polish/claude/epic-hopper-9vyoq8/preview/exercises-3d.webp
+- Real screens from the app: https://raw.githubusercontent.com/noansr06-eng/optimal-alpha-ui-polish/main/preview/optimal-preview.png
+- All 3D exercises: https://raw.githubusercontent.com/noansr06-eng/optimal-alpha-ui-polish/main/preview/exercises-3d.webp
 
 ## Known limits
 

@@ -4,8 +4,8 @@ For anyone reviewing the Stage 3 changes without having seen the project before.
 
 | | |
 |---|---|
-| Branch | `claude/charming-goldberg-buit28` (not merged into `main`) |
-| Before | `361864b` (end of Stage 2, same as `main`) |
+| Branch | `claude/charming-goldberg-buit28` (since merged into `main`) |
+| Before | `361864b` (end of Stage 2, `main` at the time) |
 | After | `371cde1` (last code commit; this brief was added afterwards) |
 | Size | 19 files, 714 lines added, 128 removed |
 | All changes on one page | https://github.com/noansr06-eng/optimal-alpha-ui-polish/compare/361864b...371cde1 |
