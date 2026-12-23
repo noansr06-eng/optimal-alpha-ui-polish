@@ -34,7 +34,7 @@ const over=p=>p.evaluate(()=>{const W=innerWidth,bad=[];for(const e of document.
  const lsW=await p.evaluate(()=>localStorage.clear());await p.reload();await p.waitForTimeout(500);T('restored from account on a new device',(await p.textContent('.day.next b'))==='Pull'&&/Push/.test(await p.locator('[data-a=wo]').first().textContent()));
  // edit past workout, repeat, delete
  await p.click('[data-a=wo] >> nth=0');await p.click('[data-a=editWo]');T('edit opens past sets',await p.locator('.set.done').count()>0);await p.click('.whead [data-a=finish]');await p.click('[data-a=save]');T('editing does not move split',await p.textContent('.day.next b')==='Pull');
- await p.click('[data-a=wo] >> nth=0');await p.click('[data-a=rmWo]');T('delete',await V(p,wid)===null);await p.click('#toast button');T('undo delete',!!(await V(p,wid)));
+ await p.click('[data-a=wo] >> nth=0');await p.click('[data-a=rmWo]');await p.click('#dlg >> text=Delete workout');T('delete',await V(p,wid)===null);await p.click('#toast button');T('undo delete',!!(await V(p,wid)));
  // cycle all the way round
  for(const [d,n] of[['Pull','Legs'],['Legs','Push']]){await p.click('[data-a=startNext]');await p.click('.focus [data-a=tick]');await p.click('.whead [data-a=finish]');await p.click('[data-a=save]');T(d+' -> '+n,await p.textContent('.day.next b')===n)}
  await tab(p,'workout');await p.click('[data-a=startEmpty]');await p.click('[data-a=pick]');await p.click('[data-a=choose] >> nth=0');await p.fill('.focus [data-i=w]','20');await p.click('.focus [data-a=tick]');await p.click('.whead [data-a=finish]');await p.click('[data-a=save]');T('extra workout leaves split alone',await p.textContent('.day.next b')==='Push');

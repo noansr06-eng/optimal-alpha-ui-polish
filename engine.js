@@ -69,3 +69,17 @@ function suggest(ss,t,unit,equip,now=Date.now()){
   const ord=['first','second','third','fourth','fifth','sixth'][i]||'last';
   return`Try for ${L[i].r+1} reps at ${W(L[i].w)} on your ${ord} set today.`;
 }
+// Is this set unlikely enough to double-check? Returns the field and the reason, or null. It never blocks anything.
+// past: real working sets from earlier sessions. now: the other sets logged today, so a confirmed weight is not questioned again.
+function unusual(s,past,now,unit,equip){
+  const kg=unit==='kg',seen=[...past,...now],max=(l,f)=>Math.max(0,...l.map(x=>x[f])),step=kg?10:25;
+  const top=max(seen,'w'),most=max(seen,'r'),was=max(past,'w'),cap=({Dumbbell:200,Cable:400,Bodyweight:300}[equip]||1000)/(kg?2:1);
+  if(!s.w&&equip!=='Bodyweight'&&!seen.some(x=>!x.w))return{f:'w',why:'No weight is entered.'};
+  if(s.w>top){
+    if(top&&s.w>top*1.5&&s.w-top>step)return{f:'w',why:`The most you have logged on it is ${top} ${unit}.`};
+    if(s.w>cap)return{f:'w',why:`That is a lot of weight for this exercise.`};
+  }
+  if(s.t==='work'&&s.w<was*.35&&was-s.w>step&&!seen.some(x=>x.w<=s.w))return{f:'w',why:`You have logged up to ${was} ${unit} on it.`};
+  if(s.r>most&&(s.r>50||(most&&s.r>25&&s.r>most*2)))return{f:'r',why:most?`The most reps you have logged on it is ${most}.`:'That is a lot of reps for one set.'};
+  return null;
+}
