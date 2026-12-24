@@ -86,6 +86,7 @@ node tests/run.js stage3     # one group; or one part, such as safety:devices
 - `tests/test.js`: workouts, history, splits, library, coach, offline, layout, exercise pictures and Progress.
 - `tests/safety.js`: RIR question, unusual entries, unlogged sets, several devices, older saved data, deleting, reopening mid-workout, repeated exercises.
 - `tests/stage3.js`: number entry, saving status and reconnecting, readiness, plan checks, 44 px targets on 320 to 430 px screens, keyboard.
+- `tests/stage4.js`: tabs and the workout bar, nothing covering the Log button, two open windows, a write that never answers, changes made on two offline devices.
 - `tests/audit.js` (`core`, `input`, `edit`, `more`, `sync`, `scale`): prints how edge cases behave. It reports, and does not pass or fail.
 
 The browser tests use a simulated account and scripted coach replies in Chromium. They do not cover Safari on a real iPhone.

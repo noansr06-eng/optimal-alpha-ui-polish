@@ -4,15 +4,15 @@ Where the project stands now. What happened, and when, is in [CHANGELOG.md](CHAN
 
 | | |
 |---|---|
-| Stage | 5, premium design. Built, tested and in the app. **Waiting for the owner's verdict**, so Stage 6 has not started |
+| Stage | **4, design refinement and quality assurance. Open.** Redesign and bug fixes are in the app. 39 exercise pictures are still to be made, and the owner has not judged the look yet |
 | Version | 0.5.0 |
-| Last app change | `69c5c75`, 2026-12-23 |
-| Last task | OPTIMAL put on Netlify, 2026-12-24. No app file changed |
+| Last app change | 2026-12-24, Stage 4 refinement |
+| Last task | Stage 4 refinement: new design, navigation, pictures in a new look, sync fixes |
 | Source of truth | https://github.com/noansr06-eng/optimal-alpha-ui-polish, branch `main` |
 | Hosted app | https://claude.ai/artifact/9CbWcM83Tc9cEnE9VkzBEm. Private: only the owner can open it |
 | Hosted app matches `main` | Yes. Code, styles and font compared by checksum on 2026-12-24 |
-| Netlify copy | https://optimal-workout.netlify.app. Private: needs a login to the owner's Netlify team. No coach or account sync. Updated by hand, last on 2026-12-24 with the same app files as `main` |
-| Tests | 405 checks passed, 0 failed, on 2026-12-24 |
+| Netlify copy | https://optimal-workout.netlify.app. Private: needs a login to the owner's Netlify team. No coach or account sync. Updated by hand; still has the version before this refinement |
+| Tests | Full run pending until the new pictures are in |
 
 ## Stages
 
@@ -21,13 +21,14 @@ Where the project stands now. What happened, and when, is in [CHANGELOG.md](CHAN
 | 1 | Alpha: logging, saved workouts, splits, coach, set logging and data safety | Done |
 | 2 | Workout reliability: RIR question, unusual-entry checks, several devices, resume, repeated exercises | Done |
 | 3 | Strict number entry, truthful sync status, readiness check-in, plan checks | Done |
-| 4 | First full redesign, exercise drawings and guides, Exercises and Progress tabs | Done. Its look was replaced by Stage 5 |
-| 5 | Premium design with 3D exercise pictures | Built. Owner's verdict open |
+| 4 | Design and quality: full redesign, exercise drawings, guides and 3D pictures, Exercises and Progress tabs, then the 2026-12-24 refinement | **Open**: 39 pictures and the owner's verdict |
+
+The green and cream look of 2026-12-23 was labelled Stage 5 in older entries. The owner did not open a Stage 5. That work counts as part of Stage 4, and its look has been replaced. Do not start a new stage without the owner.
 
 ## Not finished
 
-- 39 of 62 exercises still use drawings instead of 3D pictures.
-- The owner has not said whether the Stage 5 look is right. Ask before extending it.
+- 39 of 62 exercises use drawings instead of 3D pictures. The drawings have the same colours.
+- The owner has not seen the new look on a phone yet. Ask before extending it.
 - Body measurements do not exist. Whether to add them is undecided.
 
 ## Not verified
@@ -39,10 +40,7 @@ Where the project stands now. What happened, and when, is in [CHANGELOG.md](CHAN
 
 ## Known issues
 
-- On a 320 by 568 screen, the RIR question and rest timer together cover much of the workout.
-- Splits, favorites, settings and check-ins changed on two offline devices: the latest change wins. Only finished workouts are combined.
-- Two tabs open on one device share storage and can overwrite each other.
-- If an account write never answers, later writes wait behind it. The status changes to "Waiting to sync".
+- The same setting, or the same day of the same split, changed on two offline devices: the newest change to it wins. Everything else is kept from both.
 - The Netlify copy does not update when `main` does, and its workouts are separate from those in the Claude app.
 - 3D pictures need a connection the first time. Without one, the drawing is shown.
 
@@ -56,8 +54,9 @@ Where the project stands now. What happened, and when, is in [CHANGELOG.md](CHAN
 | Unusable numbers are refused, never guessed | A guessed weight corrupts records and suggestions |
 | Readiness and plan checks advise only | The lifter stays in control of the plan |
 | An exercise without its own picture shows an equipment symbol | A similar-looking exercise would teach the wrong movement |
-| Gold only for the main action, red only for a working muscle | A colour means one thing everywhere. See `docs/DESIGN.md` |
+| Taupe only for the main action, slate for charts and rest, red only for a working muscle | A colour means one thing everywhere. See `docs/DESIGN.md` |
+| Tabs step aside during a workout | The set and its Log button get the room. The bar above the tabs is the way back |
 
 ## Next step
 
-The owner logs one real workout on an iPhone and says what is awkward and whether the Stage 5 look is right. If it is, Stage 5 continues with the remaining 39 pictures, starting with the Upper, lower and Full body splits.
+The owner logs one real workout on an iPhone and says what is awkward and whether the look is right. Then the remaining 39 pictures are made, starting with the Upper, lower and Full body splits. That finishes Stage 4.
