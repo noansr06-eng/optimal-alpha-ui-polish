@@ -18,8 +18,9 @@ async function disk(k){
   else T('every list picture shows',await p.evaluate(async()=>{const l=[...document.querySelectorAll('.exc img')];await Promise.all(l.map(i=>i.decode().catch(()=>{})));return l.length>30&&l.every(i=>i.naturalWidth>0)}));
   await p.fill('#q','lat pull');await p.click('[data-a=exd]');await p.waitForTimeout(700);
   const shown=()=>p.evaluate(()=>{const o=document.querySelector('.demo .on');return{tag:o?.tagName,f:o?.dataset.f,w:o?.naturalWidth||o?.width}}),a=await shown();
-  if(k==='light'){const d=()=>p.innerHTML('.demo .art'),x=await d();await p.waitForTimeout(500);T('the exercise drawing moves',x!==await d())}
-  else{const seen=new Set;for(let i=0;i<8;i++){seen.add((await shown()).f);await p.waitForTimeout(120)}T('the exercise page moves',a.tag==='CANVAS'&&seen.size>2,JSON.stringify([a,...seen]))}
+  if(k==='light'){const d=()=>p.innerHTML('.demo .art'),seen=new Set;for(const t0=Date.now();seen.size<5&&Date.now()-t0<5000;){seen.add(await d());await p.waitForTimeout(60)}T('the exercise drawing moves',seen.size>=5,String(seen.size))}
+  else{const seen=new Set;// a rep takes 3.4 s and pauses at both ends, so watch up to a whole one
+    for(const t0=Date.now();seen.size<5&&Date.now()-t0<5000;){seen.add((await shown()).f);await p.waitForTimeout(60)}T('the exercise page moves',a.tag==='CANVAS'&&seen.size>=5,JSON.stringify([a,...seen]))}
   if(k!=='light')T('the muscle map shows',await p.evaluate(()=>{const l=[...document.querySelectorAll('.body3 img')];return l.length>=2&&l.every(i=>i.naturalWidth>0)}));
   await p.click('.shead [data-a=back]');await p.click('#nav [data-v=home]');await p.click('[data-a=startNext]');await p.click('.focus [data-a=tick]');
   const id=await p.evaluate(()=>active().id);await p.reload();await p.waitForFunction(()=>typeof active==='function'&&document.querySelector('#view .top,#view h1,#view .focus'));

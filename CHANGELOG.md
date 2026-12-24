@@ -13,6 +13,7 @@ The owner gave a one-file copy to Gemini, which said it was incomplete. The file
 - **Fixed:** nothing in the app. The full app looks and works as before.
 - **Files:** `tools/single.js`, `tests/single.js`, documents.
 - **Tests:** `npm test`, 506 checks passed, 0 failed. `npm run test:single`, 445 passed, 0 failed. One check fewer than before: the light copy has no muscle map, font or pictures to check, and has its own checks instead.
+- One GitHub run on `main` (`dfb922e`) failed 1 of 506 checks: the new movement check watched one second of a 3.4 second rep and caught its pause. It now watches up to a whole rep and asks for five different frames instead of three.
 - **Limits:** not tested in Gemini or ChatGPT.
 
 ## 2026-12-24: The app as one file
