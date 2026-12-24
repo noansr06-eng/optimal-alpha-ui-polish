@@ -41,6 +41,7 @@ The owner asked for Hevy's easy navigation with the finish of Apple Health, as a
 
 **Limits**
 - Stage 4 stays open until the owner agrees with the look.
+- The Netlify copy was not updated and still has the old look.
 - Not tested: Safari on a real iPhone, a real account, real coach replies.
 - Exercise form has not been checked by a coach.
 - `pics/` grew from about 6 to 12 MB. The app loads a movement only when its exercise page is opened.

@@ -11,7 +11,7 @@ Where the project stands now. What happened, and when, is in [CHANGELOG.md](CHAN
 | Source of truth | https://github.com/noansr06-eng/optimal-alpha-ui-polish, branch `main` |
 | Hosted app | https://claude.ai/artifact/9CbWcM83Tc9cEnE9VkzBEm. Private: only the owner can open it |
 | Hosted app matches `main` | Yes. Code, styles and font compared by checksum on 2026-12-24 |
-| Netlify copy | https://optimal-workout.netlify.app. Private: needs a login to the owner's Netlify team. No coach or account sync. Updated by hand; still has the version before this refinement |
+| Netlify copy | https://optimal-workout.netlify.app. No coach or account sync. Updated by hand; **still has the version before this refinement**. Its settings, read on 2026-12-24, ask for a team login only on preview versions, so the main address may be open to anyone who has it. Not confirmed: the page could not be opened from here |
 | Tests | `npm test` on 2026-12-24: 467 checks passed, 0 failed |
 
 ## Stages

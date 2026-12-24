@@ -45,7 +45,7 @@ To update the hosted app, publish `index.html`, `styles.css`, `fonts/`, `pics/` 
 
 ### Netlify copy
 
-https://optimal-workout.netlify.app is a second copy of the same files, in the Netlify project `optimal-workout`. It is private and asks for a login to the owner's Netlify team. It runs outside Claude, so the coach and account sync are off, and its workouts are separate from those in the Claude app.
+https://optimal-workout.netlify.app is a second copy of the same files, in the Netlify project `optimal-workout`. Its settings ask for a login to the owner's Netlify team on preview versions; whether the main address asks too is not confirmed. It runs outside Claude, so the coach and account sync are off, and its workouts are separate from those in the Claude app.
 
 It is not connected to GitHub, so a push does not update it. To update it, deploy this folder to that project (`netlify deploy --prod --build` with the Netlify CLI, or ask Claude with the Netlify connector). `netlify.toml` copies only the app's files to `dist/`.
 
