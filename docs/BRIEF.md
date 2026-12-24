@@ -11,7 +11,7 @@ The whole app has a new look: green for training and pictures, pale chalk for re
 OPTIMAL is a mobile workout tracker with an AI strength coach. Plain HTML, CSS and JavaScript: no framework, no build step, no runtime dependencies. It is hosted as a claude.ai artifact named OPTIMAL, which provides account storage (`db`), the coach (`sample`) and the signed-in person (`user`). Outside Claude it saves in that browser only and the coach is off. There is no installable iPhone app.
 
 - Code: `noansr06-eng/optimal-alpha-ui-polish`, branch `main`. It contains Stages 1 to 5.
-- Read first: `README.md` (files, stored data, tests), `docs/DESIGN.md` (design system), `docs/STAGE-3-REVIEW-BRIEF.md` (number entry, sync, readiness, plan checks).
+- Read first: `DEVELOPMENT_STATUS.md` (where it stands), `CHANGELOG.md` (what changed), `README.md` (files, stored data, tests), `docs/DESIGN.md` (design system), `docs/STAGE-3-REVIEW-BRIEF.md` (number entry, sync, readiness, plan checks).
 
 ## What it does
 
@@ -37,12 +37,7 @@ OPTIMAL is a mobile workout tracker with an AI strength coach. Plain HTML, CSS a
 
 ## After every change
 
-1. Run all tests: `npm ci`, `npm run test:setup`, `npm test`. Fix failures. Do not weaken a test to pass it.
-2. Compare the hosted app's files with the code you started from. If it has something newer, merge that first.
-3. Commit and push to GitHub.
-4. Update the OPTIMAL artifact: `index.html`, `styles.css`, `fonts/`, `pics/` and the `.js` files only. Keep its address, capabilities and stored data.
-5. Update this brief.
-6. Give a source ZIP, a web app ZIP, and a report of what was added, changed, fixed, tested and still open. No secrets in any of them.
+Follow `CLAUDE.md`: verify, update `CHANGELOG.md` and `DEVELOPMENT_STATUS.md`, push to `main`, update the hosted app, give a source ZIP and a web app ZIP, and post the 10-section report. The owner's full workflow is `docs/WORKFLOW.md`.
 
 ## Known limits
 
@@ -59,4 +54,4 @@ OPTIMAL is a mobile workout tracker with an AI strength coach. Plain HTML, CSS a
 
 1. Use it for one real workout on an iPhone and note anything awkward.
 2. Render the remaining 39 exercises, starting with the Upper, lower and Full body splits.
-4. Decide on body measurements in Progress.
+3. Decide on body measurements in Progress.

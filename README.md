@@ -2,6 +2,8 @@
 
 A mobile workout tracker and AI strength coach. Plain HTML, CSS and JavaScript, with no build step.
 
+**New here, person or AI assistant?** Read [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md) for where the project stands, [CHANGELOG.md](CHANGELOG.md) for what changed, and [CLAUDE.md](CLAUDE.md) for the rules every change follows.
+
 | File | What it holds |
 |---|---|
 | `index.html`, `styles.css` | Page shell and the visual system, iPhone safe areas |
@@ -16,6 +18,8 @@ A mobile workout tracker and AI strength coach. Plain HTML, CSS and JavaScript, 
 | `coach.js`, `markdown.js` | AI coach prompt, reply parsing, safe Markdown rendering |
 | `progress.js` | Progress tab and charts |
 | `app.js` | The other screens and interaction |
+| `DEVELOPMENT_STATUS.md`, `CHANGELOG.md` | Current state, and every completed task |
+| `CLAUDE.md`, `docs/WORKFLOW.md` | Rules for working on OPTIMAL, and the owner's workflow for all projects |
 | `docs/DESIGN.md` | Design system: colours, type, components, how to add an exercise picture |
 | `docs/direction/` | The design direction the app now follows: sources, reasons, mockups |
 | `docs/CHATGPT-BRIEF.md` | Short brief for a reviewer without other context |

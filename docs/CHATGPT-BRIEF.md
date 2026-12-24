@@ -2,6 +2,8 @@
 
 Everything needed to review the project without other context. Repository: https://github.com/noansr06-eng/optimal-alpha-ui-polish, branch `main`.
 
+For the latest state, read `DEVELOPMENT_STATUS.md`. For every completed task, read `CHANGELOG.md`.
+
 ## What OPTIMAL is
 
 A mobile workout tracker with an AI strength coach. Plain HTML, CSS and JavaScript, no build step. Tabs: Today, Exercises, Workout, Progress, Coach. It is hosted as a private claude.ai artifact, which provides accounts, storage and the coach. It is not an installable iPhone app.
@@ -55,4 +57,4 @@ A mobile workout tracker with an AI strength coach. Plain HTML, CSS and JavaScri
 
 ## Rules for anyone continuing
 
-Follow the "Must keep working" and "After every change" lists in `docs/BRIEF.md`.
+Follow the "Must keep working" list in `docs/BRIEF.md` and the steps in `CLAUDE.md`.
