@@ -4,6 +4,17 @@ One entry per completed task, newest first. Where the project stands now is in [
 
 Entries before 2026-12-24 were written afterwards from the commits, the project documents and the GitHub Actions logs.
 
+## 2026-12-24: Design document wording, after an Impeccable check
+
+No app file changed. The owner asked for `/impeccable doctor`, a check of the design documentation.
+
+- **Added:** nothing.
+- **Improved:** in `docs/DESIGN.md` the headings "Colour" and "Type" are now "Colors" and "Typography", the names design tools look for. The rules under them are unchanged.
+- **Fixed:** the muscle map line named its two pictures in a shorthand that read as one missing file. Both names are written out.
+- **Files:** `docs/DESIGN.md`, `CHANGELOG.md`, `DEVELOPMENT_STATUS.md`.
+- **Tests:** `npm test`, 467 checks passed, 0 failed. The check run again: both warnings gone.
+- **Limits:** the check still offers a shortened design document. Not used: it keeps only a list of component names, and the rules should stay in one place.
+
 ## 2026-12-24: Stage 4 refinement: new design, navigation, all exercises in 3D, sync fixes
 
 The owner asked for Hevy's easy navigation with the finish of Apple Health, as an own identity, in a palette of espresso, taupe, mist, slate and steel with black. This is Stage 4. Older entries call the green and cream look Stage 5; the owner did not open that stage, and this replaces its look.

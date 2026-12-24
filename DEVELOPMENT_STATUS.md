@@ -7,7 +7,7 @@ Where the project stands now. What happened, and when, is in [CHANGELOG.md](CHAN
 | Stage | **4, design refinement and quality assurance. Open.** Redesign, bug fixes and all 62 exercise pictures are in the app. The owner has not judged the look yet |
 | Version | 0.5.0 |
 | Last app change | 2026-12-24, Stage 4 refinement |
-| Last task | Stage 4 refinement: new design, navigation, all 62 exercises in 3D, sync fixes |
+| Last task | Design document wording after an Impeccable check. No app file changed |
 | Source of truth | https://github.com/noansr06-eng/optimal-alpha-ui-polish, branch `main` |
 | Hosted app | https://claude.ai/artifact/9CbWcM83Tc9cEnE9VkzBEm. Private: only the owner can open it |
 | Hosted app matches `main` | Yes. Code, styles and font compared by checksum on 2026-12-24 |

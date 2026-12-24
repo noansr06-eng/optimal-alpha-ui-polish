@@ -11,7 +11,7 @@ All values are tokens at the top of `styles.css`. Change a token and the whole a
 5. One level of card. Never a card inside a card.
 6. Pictures sit on a light tile, so dark equipment and red muscles are clear at any size.
 
-## Colour
+## Colors
 
 The owner's palette: espresso `#604d3c`, taupe `#b8a69b`, mist `#d5d3d5`, slate `#71798e`, steel `#737c8b`, with black. No bright blue. Where a palette colour carries text or a chart, a lighter or darker step of it is used so that it can be read.
 
@@ -33,7 +33,7 @@ The owner's palette: espresso `#604d3c`, taupe `#b8a69b`, mist `#d5d3d5`, slate 
 
 Measured contrast: supporting text is 4.7:1 or better on every surface, button text 9.2:1, charts 3:1 or better. Espresso and slate also make the low light behind each tab's title. That is the only gradient, apart from the fade under the floating bar.
 
-## Type
+## Typography
 
 Mona Sans, one file in `fonts/` (SIL Open Font License). Titles at 106% width, text 100%, numbers 92%. Sizes: 34 weight and reps, 30 screen title, 24 today's workout, 19 section, 16 item, 15 body, 13 to 14 caption, 11 tab labels. Text fields are at least 16px, so iPhones do not zoom in.
 
@@ -81,7 +81,7 @@ The lifter's own exercises, and ones changed to different equipment, show the sy
 
 To add a library exercise: a line in `LIBRARY` (`data.js`), steps in `guides.js`, a pose in `MOVES`. To give it a 3D picture: a scene in `tools/render3d/scenes2.py`, a line in `pack.py`, then a line in `PICS`. Choose the camera so the working muscle shows at the start or end of the rep.
 
-The muscle map is `pics/body-base-0/1` with one layer per muscle on top. More sets make its layer stronger.
+The muscle map is `pics/body-base-0.webp` (front) and `pics/body-base-1.webp` (back) with one layer per muscle on top. More sets make its layer stronger.
 
 ## Charts
 
