@@ -37,7 +37,7 @@ OPTIMAL is a mobile workout tracker with an AI strength coach. Plain HTML, CSS a
 
 ## After every change
 
-Follow `CLAUDE.md`: verify, update `CHANGELOG.md` and `DEVELOPMENT_STATUS.md`, push to `main`, update the hosted app, give the app as one HTML file, a light HTML file for ChatGPT and a source ZIP, and post the 10-section report. The owner's full workflow is `docs/WORKFLOW.md`.
+Follow `CLAUDE.md`: verify, update `CHANGELOG.md` and `DEVELOPMENT_STATUS.md`, push to `main`, update the hosted app, give the app as one HTML file, a code-only HTML file for AI assistants and a source ZIP, and post the 10-section report. The owner's full workflow is `docs/WORKFLOW.md`.
 
 ## Known limits
 

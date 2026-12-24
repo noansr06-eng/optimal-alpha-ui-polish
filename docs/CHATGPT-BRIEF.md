@@ -6,7 +6,7 @@ For the latest state, read `DEVELOPMENT_STATUS.md`. For every completed task, re
 
 ## What OPTIMAL is
 
-A mobile workout tracker with an AI strength coach. Plain HTML, CSS and JavaScript, no build step. Tabs: Today, Exercises, Workout, Progress, Coach. It is hosted as a private claude.ai artifact, which provides accounts, storage and the coach. A second copy without coach or sync is on Netlify, currently with the older design. To try the app, open the HTML file the owner gives you in a browser: it is the whole app in one file. In the light copy, exercise pictures are small and do not move; that is not a bug. Outside Claude it has no coach or sync, and says so. It is not an installable iPhone app.
+A mobile workout tracker with an AI strength coach. Plain HTML, CSS and JavaScript, no build step. Tabs: Today, Exercises, Workout, Progress, Coach. It is hosted as a private claude.ai artifact, which provides accounts, storage and the coach. A second copy without coach or sync is on Netlify, currently with the older design. To try the app, open the HTML file the owner gives you in a browser: it is the whole app in one file. The copy for AI assistants holds code only: line drawings replace the 3D pictures, the muscle map is left out and the font is the device's. Those are not bugs; `preview/optimal-preview.png` shows the real look. Outside Claude it has no coach or sync, and says so. It is not an installable iPhone app.
 
 ## Where the project stands
 

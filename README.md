@@ -46,7 +46,7 @@ Outside Claude, workouts are saved in that browser only, and the coach and accou
 | File | Holds | For |
 |---|---|---|
 | `dist/single/index.html`, 11 MB | Everything | The hosted app, and anyone who wants the app as one download |
-| `dist/light/index.html`, 2 MB | Everything, but exercise pictures are small and do not move | Tools with a small upload limit, such as ChatGPT |
+| `dist/light/index.html`, 0.24 MB | The whole app as readable code: line drawings instead of 3D pictures, no muscle map, the device's font | AI assistants such as Gemini and ChatGPT, which read a file as text |
 
 Opened from disk, workouts are saved in that browser, and there is no coach or sync. To update the hosted app, publish `dist/single/index.html` as the only file of the OPTIMAL artifact. It uses the `db`, `sample` and `user` capabilities.
 

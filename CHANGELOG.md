@@ -4,6 +4,17 @@ One entry per completed task, newest first. Where the project stands now is in [
 
 Entries before 2026-12-24 were written afterwards from the commits, the project documents and the GitHub Actions logs.
 
+## 2026-12-24: Code-only copy for AI assistants
+
+The owner gave a one-file copy to Gemini, which said it was incomplete. The files were complete. Likely cause: assistants read a file as text and stop partway, and most of the text was picture data.
+
+- **Added:** nothing.
+- **Improved:** the light copy (`dist/light/index.html`) is code only: 0.24 MB instead of 1.9 MB. Exercises show their moving line drawings, the muscle map is left out, and the text is in the device's font. Its first lines say so, and its last line is a mark, so a reader can tell whether it got everything.
+- **Fixed:** nothing in the app. The full app looks and works as before.
+- **Files:** `tools/single.js`, `tests/single.js`, documents.
+- **Tests:** `npm test`, 506 checks passed, 0 failed. `npm run test:single`, 445 passed, 0 failed. One check fewer than before: the light copy has no muscle map, font or pictures to check, and has its own checks instead.
+- **Limits:** not tested in Gemini or ChatGPT.
+
 ## 2026-12-24: The app as one file
 
 The owner's downloads of the hosted app showed up as pictures, so it could not be tested in ChatGPT. Likely cause: the app was 222 separate files, 208 of them pictures.

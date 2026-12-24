@@ -10,17 +10,19 @@ async function disk(k){
   p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>m.type()==='error'&&errs.push(m.text()));p.on('request',r=>/^(https?|file):/.test(r.url())&&out.push(r.url()));
   await p.goto('file://'+f);await p.waitForSelector('.up .btn');
   T('it needs no other file and no connection',out.length===1,out.slice(1,4).join());
-  T('own font is used',await p.evaluate(async()=>{await document.fonts.ready;return document.fonts.check('16px "Mona Sans"')&&[...document.fonts].some(f=>f.status==='loaded')}));
+  if(k==='light'){const s=fs.readFileSync(f,'utf8');T('it holds code only, and ends with its mark',s.length<3e5&&!/base64/.test(s)&&s.endsWith('<!-- END OF OPTIMAL -->\n'),String(s.length))}
+  else T('own font is used',await p.evaluate(async()=>{await document.fonts.ready;return document.fonts.check('16px "Mona Sans"')&&[...document.fonts].some(f=>f.status==='loaded')}));
   for(const t of['library','workout','progress','coach','home']){const q=p.locator(`#nav [data-v=${t}]`);T('tab '+t,await q.count()===1);await q.click();await p.waitForTimeout(150);T(t+' has content',(await p.textContent('#view')).trim().length>60)}
   await p.click('#nav [data-v=library]');await p.waitForTimeout(200);
-  T('every list picture shows',await p.evaluate(async()=>{const l=[...document.querySelectorAll('.exc img')];await Promise.all(l.map(i=>i.decode().catch(()=>{})));return l.length>30&&l.every(i=>i.naturalWidth>0)}));
+  if(k==='light')T('every exercise has its drawing',await p.locator('.exc svg.art').count()===await p.evaluate(()=>LIBRARY.length));
+  else T('every list picture shows',await p.evaluate(async()=>{const l=[...document.querySelectorAll('.exc img')];await Promise.all(l.map(i=>i.decode().catch(()=>{})));return l.length>30&&l.every(i=>i.naturalWidth>0)}));
   await p.fill('#q','lat pull');await p.click('[data-a=exd]');await p.waitForTimeout(700);
   const shown=()=>p.evaluate(()=>{const o=document.querySelector('.demo .on');return{tag:o?.tagName,f:o?.dataset.f,w:o?.naturalWidth||o?.width}}),a=await shown();
-  if(k==='light')T('the exercise page shows its picture',a.tag==='IMG'&&a.w>0,JSON.stringify(a));
+  if(k==='light'){const d=()=>p.innerHTML('.demo .art'),x=await d();await p.waitForTimeout(500);T('the exercise drawing moves',x!==await d())}
   else{const seen=new Set;for(let i=0;i<8;i++){seen.add((await shown()).f);await p.waitForTimeout(120)}T('the exercise page moves',a.tag==='CANVAS'&&seen.size>2,JSON.stringify([a,...seen]))}
-  T('the muscle map shows',await p.evaluate(()=>{const l=[...document.querySelectorAll('.body3 img')];return l.length>=2&&l.every(i=>i.naturalWidth>0)}));
+  if(k!=='light')T('the muscle map shows',await p.evaluate(()=>{const l=[...document.querySelectorAll('.body3 img')];return l.length>=2&&l.every(i=>i.naturalWidth>0)}));
   await p.click('.shead [data-a=back]');await p.click('#nav [data-v=home]');await p.click('[data-a=startNext]');await p.click('.focus [data-a=tick]');
-  const id=await p.evaluate(()=>active().id);await p.reload();await p.waitForFunction(()=>window.PACK&&typeof active==='function');
+  const id=await p.evaluate(()=>active().id);await p.reload();await p.waitForFunction(()=>typeof active==='function'&&document.querySelector('#view .top,#view h1,#view .focus'));
   T('a logged set is still there after closing and opening',await p.evaluate(i=>active()?.id===i&&active().items.some(x=>x.sets.some(s=>s.ok||s.done)),id));
   T('no errors',!errs.length,errs.join(' | '));
   const js=await b.newContext({...phone,javaScriptEnabled:false}),q=await js.newPage();await q.goto('file://'+f);T('a preview that runs no code says what to do',/Open the file in a browser/.test(await q.innerText('body')));

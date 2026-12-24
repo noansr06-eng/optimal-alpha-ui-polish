@@ -37,7 +37,7 @@ Never weaken, skip or delete a test to make it pass. For a visual change, also l
 4. Update `docs/BRIEF.md`, `docs/CHATGPT-BRIEF.md`, `docs/DESIGN.md` and `README.md` where they are no longer true.
 5. Commit, push, and bring `main` up to date. The owner wants `main` updated after every finished change. Never force-push it. Confirm the commit on GitHub and check the Tests workflow.
 6. Update the OPTIMAL artifact, https://claude.ai/artifact/9CbWcM83Tc9cEnE9VkzBEm, with one file only: `dist/single/index.html` from `npm run single`, published as `index.html`. The owner downloads it to test it elsewhere, and separate files arrived as a folder of pictures. Run `npm run test:single` first. Keep its address, capabilities (`db`, `sample`, `user`) and stored data. If no app file changed, confirm that the hosted file matches a build of `main` instead.
-7. Give the owner the app as one HTML file they can open, the light HTML file for ChatGPT, and a source ZIP. None may contain secrets, `node_modules/` or caches. None is an iPhone installation package, so say so.
+7. Give the owner the app as one HTML file they can open, the code-only HTML file for AI assistants (`dist/light/index.html`), `preview/optimal-preview.png` to show them the real look, and a source ZIP. None may contain secrets, `node_modules/` or caches. None is an iPhone installation package, so say so.
 8. Post the 10-section report from the workflow in the chat.
 
 This repository is public. Never commit secrets, private details about the owner, or real workout data.
