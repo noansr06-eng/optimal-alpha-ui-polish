@@ -21,7 +21,8 @@ def one(id):
     g=bb(A[key]); w,h=A[key].size; gx=[g[0]*w,g[1]*h,g[2]*w,g[3]*h]; s=max(gx[2]-gx[0],gx[3]-gx[1])*1.08/z; cx=gx[0]+(gx[2]-gx[0])*fx; cy=gx[1]+(gx[3]-gx[1])*fy
     sh=feather(A[key],.03*w); t=sh.crop(tuple(round(v) for v in(cx-s/2,cy-s/2,cx+s/2,cy+s/2))).resize((340,340),Image.LANCZOS); t.save(OUT+id+'-t.webp',quality=80,alpha_quality=85,method=6)
     if len(F)==len(fr):
-        for i,im in enumerate(F): cut(im,520).save(OUT+f'{id}-{i}.webp',quality=78,alpha_quality=85,method=6)
+        # the whole movement in one file, frames side by side from start to end
+        C=[cut(im,520) for im in F]; w,h=C[0].size; m=Image.new('RGBA',(w*len(C),h)); [m.paste(c,(i*w,0)) for i,c in enumerate(C)]; m.save(OUT+id+'-m.webp',quality=78,alpha_quality=85,method=6)
     print(id,'frames' if len(F)==len(fr) else 'stills only')
 def bodies():
     f=lambda n,i:Image.open(R+f'bm/{n}-{i}.png')

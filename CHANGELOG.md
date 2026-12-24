@@ -22,6 +22,7 @@ The owner asked for Hevy's easy navigation with the finish of Apple Health, as a
 - Exercises: rows grouped by muscle instead of large tiles in two columns.
 - Workout: the reps-left question and rest timer share one tray. While all is well, sync status is a dot; words return when something needs attention.
 - The 23 existing 3D exercises and the muscle map rendered again in one look with the new ones: grey figure, graphite machines, clear red. Drawings use the same colours and remain as the fallback.
+- Each exercise's movement is one file with its frames side by side, painted on a canvas, instead of 8 or 10 separate pictures. It arrives in one request.
 - Movement only marks a change: tab, sheet, logged set, press. It stops with reduced motion.
 
 **Fixed**
@@ -30,18 +31,20 @@ The owner asked for Hevy's easy navigation with the finish of Apple Health, as a
 - One account write that never answered held up all later ones. Each write now has 20 seconds, the others go on, and it is tried again. If an older copy arrives late, the newer one is sent again.
 - Splits, favorites, settings, saved workouts, own exercises and check-ins changed on two offline devices: the last one won and the other changes were lost. They are now combined.
 - Typing in a set whose workout was just finished in another window caused a script error.
+- The layout check in `tests/safety.js` failed now and then on slow machines. Cause: it measured a sheet that was still sliding in, where 44px reads as 43.99997px. It now waits until the sheet has stopped (`still` in `tests/lib.js`). The rule is unchanged.
 
 **Files:** `styles.css`, `app.js`, `progress.js`, `store.js`, `art.js`, `index.html`, `pics/` (all), `tools/render3d/` (`scenes2.py`, `batch.py` and `draft.py` new; `look.py`, `pack.py`, README), `tests/stage4.js` (new), `tests/lib.js`, `tests/run.js`, `tests/test.js`, `tests/safety.js`, `tests/stage3.js`, `tests/audit.js`, `preview/`, and the project documents.
 
 **How it works:** Every colour and size is a token at the top of `styles.css`. `render()` marks the page as `training` (workout on screen) or `live` (workout open, other tab), and the styles follow. In `store.js`, the first unsent change to a record keeps the version it started from in `base`, saved on the device. When the account holds something newer, `merge3` compares both with that version and keeps the changes of both. The same field changed twice: newest wins. Stored fields are unchanged; `base` is a new, optional part of the storage on the device, and is not sent to the account. `absorb` reads what another window saved.
 
-**Tests:** `npm test`, 466 checks passed, 0 failed. Existing tests were changed only where navigation changed: during a workout they tap the arrow before a tab, and two keyboard checks look at the workout header instead of the hidden tabs. The checks on the drawings now call the drawings directly, because the app shows 3D pictures first. The picture check now requires all 62. No check was removed. All five tabs, an exercise page and an open workout looked at in Chromium at 320, 375, 390 and 430px: no console errors, no missing files, no sideways scrolling. Every 3D exercise was looked at at both ends of the rep, and the 39 new ones frame by frame. Text contrast measured: 4.7:1 or better.
+**Tests:** `npm test`, 467 checks passed, 0 failed. Existing tests were changed only where navigation changed: during a workout they tap the arrow before a tab, and two keyboard checks look at the workout header instead of the hidden tabs. The checks on the drawings now call the drawings directly, because the app shows 3D pictures first. The picture check now requires all 62. No check was removed. All five tabs, an exercise page and an open workout looked at in Chromium at 320, 375, 390 and 430px: no console errors, no missing files, no sideways scrolling. Every 3D exercise was looked at at both ends of the rep, and the 39 new ones frame by frame. Text contrast measured: 4.7:1 or better.
 
 **Limits**
 - Stage 4 stays open until the owner agrees with the look.
 - Not tested: Safari on a real iPhone, a real account, real coach replies.
 - Exercise form has not been checked by a coach.
-- `pics/` grew from about 6 to 15 MB. The app loads a movement only when its exercise page is opened.
+- `pics/` grew from about 6 to 12 MB. The app loads a movement only when its exercise page is opened.
+- A version of the hosted app can hold 512 files. It now has about 220.
 
 ## 2026-12-24: OPTIMAL on Netlify
 

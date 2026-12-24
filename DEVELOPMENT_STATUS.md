@@ -12,7 +12,7 @@ Where the project stands now. What happened, and when, is in [CHANGELOG.md](CHAN
 | Hosted app | https://claude.ai/artifact/9CbWcM83Tc9cEnE9VkzBEm. Private: only the owner can open it |
 | Hosted app matches `main` | Yes. Code, styles and font compared by checksum on 2026-12-24 |
 | Netlify copy | https://optimal-workout.netlify.app. Private: needs a login to the owner's Netlify team. No coach or account sync. Updated by hand; still has the version before this refinement |
-| Tests | `npm test` on 2026-12-24: 466 checks passed, 0 failed |
+| Tests | `npm test` on 2026-12-24: 467 checks passed, 0 failed |
 
 ## Stages
 

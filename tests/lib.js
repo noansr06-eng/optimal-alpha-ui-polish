@@ -40,3 +40,6 @@ See [this guide](https://x.com).`;
 
 // Goes to a tab the way a person does: during a workout the tabs are hidden, so the arrow at the top is tapped first.
 exports.tab=async(p,v)=>{if(!await p.locator('#nav').isVisible()){if(v==='workout')return;await p.click('[data-a=hide]')}await p.click(`#nav [data-v=${v}]`)};
+
+// A sheet that is still sliding in measures 43.99997px instead of 44. Sizes are read once every movement that ends has ended.
+exports.still=p=>p.evaluate(()=>Promise.all(document.getAnimations().filter(a=>a.effect?.getComputedTiming().endTime<Infinity).map(a=>a.finished.catch(()=>{}))).then(()=>{}));

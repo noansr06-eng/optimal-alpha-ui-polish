@@ -112,7 +112,7 @@ svg{display:block;flex:none}
 .art-pl{fill:#1d1c22}.art-pl2,.art-pl3{fill:#56545f}.art-st{fill:color-mix(in srgb,var(--cushion) 55%,var(--tile))}
 .sym{fill:none;stroke:var(--frame);stroke-width:2.2}
 img.art{display:block;object-fit:contain;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-.reel{display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr)}.reel img{grid-area:1/1;width:100%;height:100%;object-fit:contain;visibility:hidden}.reel .on{visibility:visible}
+.reel{display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr)}.reel img,.reel canvas{grid-area:1/1;width:100%;height:100%;object-fit:contain;visibility:hidden}.reel .on{visibility:visible}.reel .film{display:none}
 .body3{display:grid;grid-template-columns:1fr 1fr}.body3 span{display:grid}.body3 img{grid-area:1/1;width:100%;display:block}
 /* end art */
 

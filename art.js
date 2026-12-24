@@ -207,7 +207,7 @@ const SYMBOL={
  'Smith machine':'<path d="M9 5v30M31 5v30M4 18h32M14 12v12M26 12v12"/>',Bodyweight:'<circle cx="20" cy="9" r="4"/><path d="M20 14v11M10 17h20M20 25l-6 10M20 25l6 10"/>'};
 const symbol=e=>`<svg class="art sym" viewBox="0 0 40 40" aria-hidden="true">${SYMBOL[e.equip]||SYMBOL.Barbell}</svg>`;
 const wrap=(vb,body)=>`<svg class="art" viewBox="${vb.map(f1).join(' ')}" aria-hidden="true">${body}</svg>`;
-// Rendered 3D pictures, id: number of movement frames. Files in pics/: <id>-t square for lists, <id> large, <id>-0… start to end.
+// Rendered 3D pictures, id: number of movement frames. Files in pics/: <id>-t square for lists, <id> large, <id>-m every frame side by side, start to end.
 // Every library exercise has one. An exercise that is not listed here, or whose muscle was changed by the lifter, keeps its drawing.
 const PICS={'incline-db':8,'chest-press':8,'cable-fly':8,'cable-lateral':10,'oh-ext':8,pulldown:8,'cs-row':10,pullover:8,'rear-fly':8,'incline-curl':8,hack:8,rdl:8,'leg-ext':8,'seated-curl':8,'stand-calf':8,bench:8,squat:8,'db-lateral':8,'cable-curl':8,hammer:8,pushdown:8,'db-ohp':8,'leg-press':8,
  'db-bench':8,'incline-smith':8,'incline-machine':8,'pec-deck':8,dip:8,'push-up':8,'pull-up':8,'neutral-pulldown':8,'one-arm-pulldown':8,'cable-row':8,'db-row':8,'bb-row':8,ohp:8,'machine-ohp':8,'machine-lateral':8,'cable-rear':8,preacher:8,'ez-curl':8,skull:8,'cg-bench':8,'smith-squat':8,bss:8,goblet:8,'db-rdl':8,'lying-curl':8,'back-ext':8,deadlift:8,'hip-thrust':8,'machine-thrust':8,kickback:8,abduction:8,'reverse-lunge':8,'seat-calf':8,'press-calf':8,'cable-crunch':8,'ab-machine':8,'leg-raise':8,'ab-wheel':8,pallof:8};
@@ -222,17 +222,18 @@ const reel=e=>keep('r'+key(e),()=>{let b=[999,999,-999,-999];const fs=Array.from
   const h=b[3]-b[1]+20,w=Math.max(b[2]-b[0]+20,h*1.5),H=Math.max(h,w/1.5);return{vb:[(b[0]+b[2])/2-w/2,(b[1]+b[3])/2-H/2,w,H],fs}});
 // One rep takes 3.4 s: up, a short hold, a slower way back, a short hold.
 const phase=ms=>{const p=ms%3400/3400,e=x=>x<.5?2*x*x:1-2*(1-x)*(1-x);return p<.32?e(p/.32):p<.42?1:p<.9?1-e((p-.42)/.48):0};
-// A 3D exercise shows its large still until every frame has arrived, then plays them.
+// A 3D exercise shows its large still until its film has arrived, then plays that on the canvas.
 const hero=(e,ms)=>{if(!is3d(e))return drawHero(e,ms);if(ms==null)return img(e.id,e.id,'p3');
-  return`<span class="art reel"><img class="on" src="pics/${e.id}.webp" data-ex="${e.id}" alt="">${Array.from({length:PICS[e.id]},(_,i)=>`<img src="pics/${e.id}-${i}.webp" alt="">`).join('')}</span>`};
+  return`<span class="art reel"><img class="on" src="pics/${e.id}.webp" data-ex="${e.id}" alt=""><canvas></canvas><img class="film" src="pics/${e.id}-m.webp" alt=""></span>`};
 const drawHero=(e,ms)=>{if(!has(e))return symbol(e);const r=reel(e);return wrap(r.vb,r.fs[ms==null?Math.round((STILL[e.id]??.5)*STEPS):Math.round(phase(ms)*STEPS)])};
 const drawStep=(e,ms)=>reel(e).fs[Math.round(phase(ms)*STEPS)];
 const step=(e,ms)=>is3d(e)?String(Math.round(phase(ms)*(PICS[e.id]-1))):drawStep(e,ms);
-// Puts one step on screen: a frame is switched on, a drawing is redrawn. False means the frames are still loading.
+// Puts one step on screen: a frame of the film is painted, a drawing is redrawn. False means the film is still loading.
 function show(el,e,f){
   if(!is3d(e)||!el.classList.contains('reel')){if(!is3d(e))el.innerHTML=f;return true}
-  const l=[...el.children].slice(1);if(!l.every(i=>i.complete&&i.naturalWidth))return false;
-  el.querySelector('.on')?.classList.remove('on');l[f].classList.add('on');return true;
+  const m=el.querySelector('.film'),c=el.querySelector('canvas'),n=PICS[e.id];if(!m.complete||!m.naturalWidth)return false;
+  const w=m.naturalWidth/n,h=m.naturalHeight,g=c.getContext('2d');if(c.width!==w||c.height!==h){c.width=w;c.height=h}
+  g.clearRect(0,0,w,h);g.drawImage(m,f*w,0,w,h,0,0,w,h);c.dataset.f=f;el.querySelector('.on')?.classList.remove('on');c.classList.add('on');return true;
 }
 // Without a connection a picture may not load. The drawing is always on the device, so it takes over.
 document.addEventListener('error',x=>{const t=x.target,id=t.dataset?.ex;if(t.tagName!=='IMG'||!id)return;const e=EX(id),big=t.closest('.demo,.fig,.empty');(t.closest('.reel')||t).outerHTML=big?drawHero(e):draw(e)},true);
@@ -242,5 +243,5 @@ function body(level,label=''){
   return`<div class="body3" ${label?`role="img" aria-label="${label}"`:'aria-hidden="true"'}>${[0,1].map(i=>`<span>${b[i]}${on.map(q=>q[i]).join('')}</span>`).join('')}</div>`;
 }
 const BODY=[['Chest','chest'],['Back','back'],['Shoulders','shoulders'],['Biceps','biceps'],['Triceps','triceps'],['Quads','quads'],['Hamstrings','hamstrings'],['Glutes','glutes'],['Calves','calves'],['Abs and core','abs']];
-return{thumb,hero,step,show,has,is3d,body,drawn:{thumb:draw,hero:drawHero,step:drawStep},ids:Object.keys(MOVES)};
+return{thumb,hero,step,show,has,is3d,body,frames:e=>PICS[e.id],drawn:{thumb:draw,hero:drawHero,step:drawStep},ids:Object.keys(MOVES)};
 })();

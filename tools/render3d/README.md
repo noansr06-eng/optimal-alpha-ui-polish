@@ -24,6 +24,6 @@ mkdir -p out/f out/fr out/a out/bm && v/bin/python render.py cs_row 1 out/cs_row
 
 Run it from this folder. A 560 px frame takes about 7 seconds on four processor cores, a large still longer. All 62 exercises and the muscle map take roughly an hour and a half.
 
-The app uses, per exercise: a large still, a square picture for lists, and 8 or 10 frames from start to end. Stills are rendered at 840 or 940 px, frames at 560 px. `PICS` in `art.js` lists the finished ones and how many frames each has. An exercise that is not in that list shows its drawing. All 62 library exercises are in it.
+The app uses, per exercise: a large still, a square picture for lists, and one film with 8 or 10 frames side by side, from start to end. Stills are rendered at 840 or 940 px, frames at 560 px. `PICS` in `art.js` lists the finished ones and how many frames each has. An exercise that is not in that list shows its drawing. All 62 library exercises are in it.
 
 The look since 2026-12-24: one matte grey figure, graphite frames, near-black pads and shorts, white shoes, soft neutral light, red for the main muscle and a paler red for the others. All of it is set in `look.py`. The pictures have no background: the app puts them on the light tile (`--tile` in `styles.css`), so check them on that colour.
