@@ -1,39 +1,52 @@
 # OPTIMAL design system
 
-All values are tokens at the top of `styles.css`. Change a token and the whole app follows. The reasoning and the sources behind it are in `docs/direction/README.md`.
+All values are tokens at the top of `styles.css`. Change a token and the whole app follows. Agreed with the owner on 2026-12-24: the simple navigation of Hevy and the finish of Apple Health, without copying either, in the owner's own palette. The Stage 5 look (green, chalk, gold) described in `docs/direction/` is replaced.
 
 ## Principles
 
-1. Reading comes first. Weight, reps and the next action are the largest things on a workout screen.
-2. Two surfaces. **Chalk** is for reading and planning. **Green** is the gym: exercise pictures and the workout itself.
-3. A colour means one thing everywhere. Gold is only the main action. Red is only a working muscle.
-4. The exercise picture is how you recognise an exercise, so it appears wherever an exercise is named in a list.
-5. Lists are rows with a line between them, not cards. A tinted panel means something asks for a decision.
+1. Easy on the eyes first. When simple and striking pull apart, simple wins.
+2. One thing to do per screen. Only the main action is taupe.
+3. A colour means one thing everywhere.
+4. Say it in words, then show the chart.
+5. One level of card. Never a card inside a card.
+6. Pictures sit on a light tile, so dark equipment and red muscles are clear at any size.
 
 ## Colour
 
-Both surfaces use the same names (`--ink`, `--mute`, `--s2`…), so every control works on both. The green set applies to the Workout tab, `.stage`, `.focus`, `.wcard` and the RIR question. A logged set goes back to the chalk set.
+The owner's palette: espresso `#604d3c`, taupe `#b8a69b`, mist `#d5d3d5`, slate `#71798e`, steel `#737c8b`, with black. No bright blue. Where a palette colour carries text or a chart, a lighter or darker step of it is used so that it can be read.
 
-| Token | Chalk | Green | Meaning |
-|---|---|---|---|
-| `--bg` | `#eaf0ea` | `#16392f` | Page |
-| `--s2` `--s3` | `#d9e3db` `#c4d2c7` | `#2c5c50` `#3a6b5f` | Control, pressed control |
-| `--field` | `#f8faf6` | `#16392f` | Text field |
-| `--ink` `--ink2` `--mute` | `#11251f` `#2b443b` `#475f56` | `#f4f1e8` `#dbe6de` `#b4ccc1` | Main, secondary, supporting text |
-| `--plot` | `#16392f` | `#f4f1e8` | Charts, selected choice |
-| `--rec` | `#46359a` | `#cfc0ff` | Personal records only |
-| `--warn` | `#6b4a00` | `#ffd68a` | Needs a look |
-| `--bad` | `#a8280f` | `#ffbfb4` | Delete, discard, error |
+| Token | Value | Meaning |
+|---|---|---|
+| `--bg` `--s1` `--s2` `--s3` | `#100f13` `#1b1a1f` `#29272e` `#38353e` | Page, card, control, pressed or raised control |
+| `--ink` `--ink2` `--mute` | `#f4f2f3` `#d5d3d5` `#a5a1ac` | Main, secondary, supporting text |
+| `--act` | `#c9b8ad` taupe | The main action, and the icon of the open tab |
+| `--link` | `#d3c3b9` | Small actions in text |
+| `--pick` | `#d5d3d5` mist | A chosen chip or RIR value |
+| `--plot` `--plot-low` | `#a3acc4` `#656c83` slate | Charts: the selected value, the others |
+| `--rest` `--rest-low` | `#3c4358` `#262a38` slate | Rest timer |
+| `--done` | `#9dbfa5` | A logged set, trained day, improvement |
+| `--rec` | `#e3cba9` | Personal records, favorites |
+| `--warn` | `#e6bf7a` | Needs a look |
+| `--bad` | `#f0978b` | Delete, discard, error |
+| `--tile` | `#dddbe0` | Behind every exercise picture |
+| `--hot` `--hot2` | `#d9301f` `#d98676` | Main muscle, other muscles worked. Nothing else is red |
 
-The same on both: `--night` `#0f2a24` tab bar, `--stage` `#1f4a40` behind pictures and the open set, `--bone` `#f4f1e8` logged sets, `--gold` `#f6b93b` main action, `--hot` `#e8351c` main muscle, `--hot2` `#d98f74` other muscles worked, `--rest` `#9bd8ee` rest timer.
+Measured contrast: supporting text is 4.7:1 or better on every surface, button text 9.2:1, charts 3:1 or better. Espresso and slate also make the low light behind each tab's title. That is the only gradient, apart from the fade under the floating bar.
 
 ## Type
 
-Mona Sans, one file in `fonts/` (SIL Open Font License), in three widths: 118% for titles, 100% for text, 92% for numbers. Sizes: 46 today's workout, 32 screen title, 34 weight and reps, 19 to 21 section and open exercise, 17 item, 15 to 16 body, 13 to 14 caption, 12 tab labels. Text fields are at least 16px, so iPhones do not zoom in.
+Mona Sans, one file in `fonts/` (SIL Open Font License). Titles at 106% width, text 100%, numbers 92%. Sizes: 34 weight and reps, 30 screen title, 24 today's workout, 19 section, 16 item, 15 body, 13 to 14 caption, 11 tab labels. Text fields are at least 16px, so iPhones do not zoom in.
 
 ## Space, corners, touch
 
-Side margin 20 (16 under 375px). Corners: 9 controls, 12 pictures and main buttons, 14 panels, 18 dialogs. Everything tappable is at least 44 by 44px; the eight columns of the weekly chart are the exception, narrower but 148px tall. Under 375px, weight and reps are stacked.
+Side margin 20 (16 under 375px). Corners: 11 controls, 14 pictures and buttons, 20 cards, 28 dialogs; chips, the floating bar and messages are round. Everything tappable is at least 44 by 44px; the eight columns of the weekly chart are the exception, narrower but tall.
+
+## Navigation
+
+- **Floating bar** (`#dock`): five tabs, always in the same place. The page scrolls behind it. `--dock` is the height it covers.
+- **Open workout** fills the screen and the tabs step aside. The arrow at the top left goes back to the tab it was opened from.
+- **Workout bar** (`#mini`): on the other tabs, above the tabs. Shows the workout's name, sets done or rest left, and the time. One tap returns. It has no delete button, so a workout can't be lost by a slip.
+- **Tray** (`#rirask`, `#rest`): the reps-left question and the rest timer share the bottom of the workout. After a set, the next Log button scrolls into view above it.
 
 ## Components
 
@@ -41,23 +54,28 @@ Side margin 20 (16 under 375px). Corners: 9 controls, 12 pictures and main butto
 |---|---|
 | `.btn`, `.btn.alt` | Main action, other actions |
 | `.link` | Small action in text |
-| `.chip` | Variation or quick reply. In the library, `.libtop .chip` reads as a tab |
+| `.chip` | Filter, variation or quick reply |
 | `.seg` | Choice between two or three |
-| `.stage` | Green area for a picture |
-| `.list` with `.li` | Rows |
-| `.tile`, `.exc` | Exercise picture in a row, in the library |
+| `.card`, `.list` with `.li` | Card, card of rows |
+| `.tile`, `.exc` | Exercise picture, its row in the library |
+| `.up`, `.fig` | Today's workout and its picture |
+| `.say` | The sentence above a chart |
+| `.from` | Marks a workout as the coach's suggestion |
 | `.pr`, `.tag`, `.note` | Record, label, side information |
-| `.sync` | Where the data is: a dot and words |
+| `.sync` | Where the data is. In a workout only the dot is shown while all is well; words return when something needs attention |
 | `.ready`, `.meter`, `.check` | Readiness, its level, things to check in a plan |
 | `.err` | What is wrong with a typed number, under its box |
-| `.go` | Workout on the tab bar: gold, or white with the running time during a workout |
+
+## Motion
+
+150 to 300 ms, one easing (`--ease`), and only to show a change: a tab opens, a sheet or question arrives, a set is confirmed, a button is pressed. All of it stops when the phone asks for reduced motion.
 
 ## Exercise pictures
 
 Two kinds, never mixed for one exercise.
 
-- **3D pictures** in `pics/`, for the ids in `PICS` in `art.js`: `<id>.webp` large, `<id>-t.webp` square for lists, `<id>-0.webp` and up from start to end of the rep. Made with `tools/render3d`.
-- **Drawings** for every other library exercise, made by `art.js` from one jointed figure. They are also the fallback when a picture cannot load. A pose in `MOVES` is a function of `t`, 0 at the start of a rep and 1 at the end.
+- **3D pictures** in `pics/`, for the ids in `PICS` in `art.js`: `<id>.webp` large, `<id>-t.webp` square for lists, `<id>-0.webp` and up from start to end of the rep. Made with `tools/render3d`. One grey figure, graphite equipment, one light, red for the main muscle.
+- **Drawings** for every other library exercise, made by `art.js` from one jointed figure, in the same grey, graphite and red. They are also the fallback when a picture cannot load. A pose in `MOVES` is a function of `t`, 0 at the start of a rep and 1 at the end.
 
 The lifter's own exercises, and ones changed to different equipment, show the symbol of their equipment. Never a similar-looking exercise.
 

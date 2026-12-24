@@ -1,4 +1,4 @@
-const {launch}=require('./lib');const N=require('path').join(__dirname,'..');const V=(p,id)=>p.evaluate(i=>Store.docs[i]?.v??null,id);
+const {launch,tab}=require('./lib');const N=require('path').join(__dirname,'..');const V=(p,id)=>p.evaluate(i=>Store.docs[i]?.v??null,id);
 const say=(n,x)=>console.log('- '+n+': '+(typeof x==='string'?x:JSON.stringify(x)));
 const ws=p=>p.evaluate(()=>realWorkouts());
 const fin=async p=>{await p.click('.whead [data-a=finish]');await p.click('[data-a=save]')};
@@ -8,7 +8,7 @@ async core(){let s=await launch(N),p=s.p;await p.click('[data-a=clearDemo]');awa
  for(const [w,r] of[['50','10'],['50','9'],['50','8']]){await p.fill('.focus [data-i=w]',w);await p.fill('.focus [data-i=r]',r);await p.click('.focus [data-a=rir][data-v="2"]');await p.click('.focus [data-a=tick]')}
  say('rows after 3 sets',(await V(p,'active')).items[0].sets);
  const t=await p.textContent('#rest time');await p.waitForTimeout(1500);await p.reload();await p.waitForSelector('#rest time');say('rest timer before/after reload',[t,await p.textContent('#rest time')]);
- say('screen after mid-workout refresh',await p.textContent('#nav [aria-current] span'));await p.click('#nav [data-v=workout]');await fin(p);const w=(await ws(p))[0];say('saved',{name:w.name,rot:w.rot,sets:w.items[0].sets.length,keys:Object.keys(w)});
+ say('screen after mid-workout refresh',await p.textContent('#nav [aria-current] span'));await tab(p,'workout');await fin(p);const w=(await ws(p))[0];say('saved',{name:w.name,rot:w.rot,sets:w.items[0].sets.length,keys:Object.keys(w)});
  await p.waitForTimeout(1500);await p.reload();await p.waitForTimeout(400);await p.click('[data-a=wo] >> nth=0');say('details after reopen',(await p.innerText('.sbody')).replace(/\n+/g,' | '));
  await p.click('[data-a=repeat]');await p.click('[data-a=planStart]');say('repeat shows last time',{prev:await p.locator('.ex.open .prev').allTextContents(),panel:await p.innerText('.focus .row >> nth=0'),ghost:await p.getAttribute('.focus [data-i=w]','placeholder')});
  for(let i=0;i<3;i++){await p.fill('.focus [data-i=w]','60');await p.fill('.focus [data-i=r]','8');await p.click('.focus [data-a=tick]')}
@@ -35,8 +35,8 @@ async more(){let s=await launch(N),p=s.p;await p.click('[data-a=clearDemo]');awa
  await p.fill('.focus [data-i=w]','50');await p.fill('.focus [data-i=r]','10');await p.click('.focus [data-a=tick]');say('logged with no RIR: any prompt?',{rir:(await V(p,'active')).items[0].sets[0].rir,toast:await p.textContent('#toast')});
  const n0=(await V(p,'active')).items[0].sets.length;await p.click('[data-a=addSet]');await p.click('.focus [data-a=opts]');await p.click('.focus [data-a=rmSet]');say('add then remove set',[n0,(await V(p,'active')).items[0].sets.length]);
  await p.evaluate(()=>{const a=clone(active());a.start-=8*36e5;a.last=a.start+36e5;a.timer={x:0,dur:90,end:Date.now()-6e4,name:'x'};put('active',a)});await p.reload();await p.waitForTimeout(600);say('rest ended while app closed: message',await p.textContent('#toast'));
- await p.click('#nav [data-v=workout]');await fin(p);say('left open 8 h, last set at 1 h: saved minutes',Math.round((await ws(p))[0].dur/60));say('message after saving',await p.textContent('#toast'));
- await p.click('[data-a=startNext]');await p.click('#nav [data-v=home]');say('home button with open workout',await p.textContent('.up .btn'));
- await p.click('#nav [data-v=workout]');await p.click('[data-a=discard]');await p.click('#nav [data-v=workout]');say('history rows on Workout tab',await p.locator('[data-a=wo]').count());s.close()},
+ await tab(p,'workout');await fin(p);say('left open 8 h, last set at 1 h: saved minutes',Math.round((await ws(p))[0].dur/60));say('message after saving',await p.textContent('#toast'));
+ await p.click('[data-a=startNext]');await tab(p,'home');say('home button with open workout',await p.textContent('.up .btn'));
+ await tab(p,'workout');await p.click('[data-a=discard]');await tab(p,'workout');say('history rows on Workout tab',await p.locator('[data-a=wo]').count());s.close()},
 async scale(){let s=await launch(N),p=s.p;const r=await p.evaluate(()=>{put('profile',{...profile(),demo:false});for(let i=0;i<400;i++){const id='w-b'+i;Store.docs[id]={u:1,v:{id,name:'Push',start:Date.now()-i*DAY,dur:3600,unit:'lb',items:DEMO[i%9]&&Object.entries(DEMO[i%9][2]).map(([ex,q])=>({ex,sets:q.split(' ').map((_,k)=>({t:'work',w:100+k,r:8,rir:1,fail:false}))}))}}}cache=null;const T=f=>{const a=performance.now();f();return Math.round(performance.now()-a)};const home=T(render),save=T(()=>Store.local());start('P',SPLITS[0].days[0].vars[0].items);return{home,save,workout:T(render),keystroke:T(()=>mut(()=>{},false)),kb:Math.round(localStorage.getItem('optimal.v1').length/1024)}});say('400 workouts, ms on this server',r);s.close()}};
 setTimeout(()=>process.exit(1),40000);parts[process.argv[2]]().then(()=>process.exit(0)).catch(e=>{console.log('CRASH',process.argv[2],e.message.slice(0,500));process.exit(1)});

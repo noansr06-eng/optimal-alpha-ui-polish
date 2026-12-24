@@ -13,27 +13,30 @@ A mobile workout tracker with an AI strength coach. Plain HTML, CSS and JavaScri
 | Stage | State |
 |---|---|
 | 1 to 3: logging, saved workouts, sync, readiness check-in, plan checks | Done, in the app |
-| 4: dark graphite and orange redesign | Replaced by Stage 5. The owner found it bland |
-| **5: premium design** | **In the app. The owner asked to see it there and has not judged it yet** |
+| **4: design and stability** | **Open.** The redesign and bug fixes are in the app. 39 exercise pictures are still to be made, and the owner has not judged the look yet |
 
-## What changed in Stage 5
+An earlier green and cream look was labelled Stage 5 in this repository. The owner did not open a Stage 5: that work counts as part of Stage 4 and its look has been replaced.
+
+## What changed on 2026-12-24
 
 **Look**
-- Two surfaces: deep green for training and pictures, pale chalk for reading. Gold only for the main action. Red only for the working muscle. Cards are gone; lists are rows with lines.
-- New typeface, Mona Sans: wide for titles, normal for text, narrower for numbers.
-- **Today** (was Home): a green top with the workout name, a large picture of its first exercise and Start. Then the rotation, check-in, exercises, last 7 days, recent workouts.
-- **Workout**: green throughout. The open set is the largest thing, with bigger numbers. A logged set turns white. The rest timer is light blue.
-- **Exercises**: larger pictures without card frames. Muscles are tabs.
-- **Exercise page**: the movement fills the top.
-- **Progress**: starts with a 3D front and back body. Each muscle lights up by its sets in the last 7 days.
-- **Coach**: same text and controls, workout suggestions on green.
-- **Tab bar**: Workout is gold in the centre and shows the running time during a workout.
+- Dark, in the owner's palette: espresso, taupe, mist, slate and steel with black. Taupe is the main action, slate is charts and rest, red is only a working muscle.
+- **Navigation**: a floating bar with the five tabs. An open workout fills the screen; on other tabs a bar above the tabs shows its name, sets or rest left, and time.
+- **Today**: today's workout with its picture and Start come first. Sets by muscle are now only on Progress.
+- **Exercises**: calm rows grouped by muscle, instead of two columns of large tiles.
+- **Workout**: the reps-left question and rest timer share one tray, and the next Log button is always scrolled above it, also at 320 by 568.
+- **Progress**: starts with this week in a sentence, then weekly training, muscles, strength, records and history.
+- **Coach**: its workouts are marked as suggestions that change nothing until you save or start them.
 
 **Pictures**
-- 23 of 62 exercises have 3D pictures with 8 or 10 movement frames, including every exercise in the Standard push, pull, legs plan. The other 39 keep their drawings in the new colours.
-- If a picture cannot load, the drawing takes its place.
+- The 23 exercises in 3D were rendered again: grey figure, graphite equipment, light tile, clear red. The 39 drawings use the same colours.
 
-**Not changed:** logging, RIR question, unusual-entry checks, unlogged sets, saving, sync, records, coach, plan checks and stored data. The files behind them (`engine.js`, `store.js`, `plans.js`, `coach.js`, `data.js`) are untouched.
+**Fixed** (`store.js`)
+- Two open windows no longer overwrite each other.
+- A write that never answers no longer holds up the others.
+- Splits, favorites, settings, saved workouts, own exercises and check-ins changed on two offline devices are combined instead of the last one winning.
+
+**Not changed:** stored fields, set logging rules, RIR question, unusual-entry checks, unlogged sets, records, coach and plan checks (`engine.js`, `plans.js`, `coach.js`, `data.js`).
 
 ## Look at these
 
@@ -43,7 +46,7 @@ A mobile workout tracker with an AI strength coach. Plain HTML, CSS and JavaScri
 
 ## Known limits
 
-- 39 exercises still have drawings, so a workout can mix two styles.
+- 39 exercises still have drawings, so a workout can mix 3D and drawn pictures, in the same colours.
 - No coach has reviewed the exercise form. Fingers and faces are simple.
 - Not tested in Safari on a real iPhone, with a real account or real coach replies.
 - 3D pictures need a connection the first time they are shown.

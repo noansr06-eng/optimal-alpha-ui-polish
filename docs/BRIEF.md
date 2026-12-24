@@ -1,21 +1,21 @@
 # OPTIMAL: project brief
 
-Paste this into Claude to continue the project. It describes the app after Stage 5.
+Paste this into Claude to continue the project. It describes the app after the Stage 4 refinement of 2026-12-24.
 
-## Latest change: Stage 5 design
+## Latest change: Stage 4 refinement
 
-The whole app has a new look: green for training and pictures, pale chalk for reading, gold only for the main action. 23 of the 62 exercises have 3D pictures that move, including every exercise in the Standard push, pull, legs plan. The other 39 use the drawings, recoloured. Only the look changed. The owner asked to see it in the app and has not commented on it yet, so ask before extending it. The look before this is commit `1485e8a`.
+The owner counts this as Stage 4 and wants no new stage opened. The app is dark, in the owner's palette of espresso, taupe, mist, slate and steel with black. Navigation is a floating bar with the five tabs; an open workout fills the screen and is one tap away from every other tab. 23 of the 62 exercises have 3D pictures, rendered again as a grey figure on graphite equipment. The other 39 are drawings in the same colours. Several saving and sync faults were fixed. The owner has not judged the result yet. The look before this is commit `d0814d0`.
 
 ## What it is
 
 OPTIMAL is a mobile workout tracker with an AI strength coach. Plain HTML, CSS and JavaScript: no framework, no build step, no runtime dependencies. It is hosted as a claude.ai artifact named OPTIMAL, which provides account storage (`db`), the coach (`sample`) and the signed-in person (`user`). Outside Claude it saves in that browser only and the coach is off. A second copy is on Netlify (https://optimal-workout.netlify.app, private, no coach or sync, updated by hand). There is no installable iPhone app.
 
-- Code: `noansr06-eng/optimal-alpha-ui-polish`, branch `main`. It contains Stages 1 to 5.
+- Code: `noansr06-eng/optimal-alpha-ui-polish`, branch `main`. 
 - Read first: `DEVELOPMENT_STATUS.md` (where it stands), `CHANGELOG.md` (what changed), `README.md` (files, stored data, tests), `docs/DESIGN.md` (design system), `docs/STAGE-3-REVIEW-BRIEF.md` (number entry, sync, readiness, plan checks).
 
 ## What it does
 
-- **Today:** split rotation, optional readiness check-in, today's workout, last 7 days, recent workouts.
+- **Today:** split rotation, optional readiness check-in, today's workout, last 7 days, recent workouts. Sets by muscle are on Progress.
 - **Exercises:** 62 exercises with search, muscle and equipment filters, favorites and the person's own exercises. Each page has a moving demonstration, steps, muscle map, strength chart, records and history.
 - **Workout:** weight, reps, RIR, warm-up, drop, rest-pause and failure sets, previous performance, rest timer, exercise swap, saved workouts, splits and variations.
 - **Progress:** eight weeks of sets, volume or workouts, muscles trained, strength trends, records, history.
@@ -47,11 +47,10 @@ Follow `CLAUDE.md`: verify, update `CHANGELOG.md` and `DEVELOPMENT_STATUS.md`, p
 - Tests use a simulated account and scripted coach replies.
 - Exercise instructions were not reviewed by a certified coach.
 - Body measurements do not exist yet.
-- For splits, favorites, settings and check-ins changed on two offline devices, the latest change wins. Only finished workouts are combined.
-- On a 320 by 568 screen, the RIR question and rest timer together cover much of the workout.
+- When two offline devices change the same setting, or the same day of the same split, the newest change to it wins. Everything else both changed is kept.
 
 ## Next
 
-1. Use it for one real workout on an iPhone and note anything awkward.
-2. Render the remaining 39 exercises, starting with the Upper, lower and Full body splits.
+1. The owner uses it for one real workout on an iPhone and says what is awkward and whether the look is right.
+2. Render the remaining 39 exercises, starting with the Upper, lower and Full body splits. This finishes Stage 4.
 3. Decide on body measurements in Progress.

@@ -1,7 +1,7 @@
 // Runs every test and fails if any check fails, any part crashes, or any part reports no checks at all.
 // node tests/run.js [--browser] [name...]   e.g. node tests/run.js safety:odd stage3:sync
 const {spawn}=require('child_process'),os=require('os'),path=require('path');
-const PARTS={test:['1','2','3','4'],safety:['rir','odd','open','devices','upgrade','offline','delete','layout','combine','edits','recover','blocks'],stage3:require('./stage3.js').names};
+const PARTS={test:['1','2','3','4'],safety:['rir','odd','open','devices','upgrade','offline','delete','layout','combine','edits','recover','blocks'],stage3:require('./stage3.js').names,stage4:require('./stage4.js').names};
 const args=process.argv.slice(2),only=args.filter(a=>!a.startsWith('--'));
 let jobs=Object.entries(PARTS).flatMap(([f,l])=>l.map(k=>({name:f+':'+k,cmd:[path.join(__dirname,f+'.js'),k]})));
 if(!args.includes('--browser'))jobs.unshift({name:'unit',cmd:['--test','--test-reporter=tap',path.join(__dirname,'unit.test.js')]});
