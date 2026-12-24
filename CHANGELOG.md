@@ -35,12 +35,13 @@ The owner asked for Hevy's easy navigation with the finish of Apple Health, as a
 
 **How it works:** Every colour and size is a token at the top of `styles.css`. `render()` marks the page as `training` (workout on screen) or `live` (workout open, other tab), and the styles follow. In `store.js`, the first unsent change to a record keeps the version it started from in `base`, saved on the device. When the account holds something newer, `merge3` compares both with that version and keeps the changes of both. The same field changed twice: newest wins. Stored fields are unchanged; `base` is a new, optional part of the storage on the device, and is not sent to the account. `absorb` reads what another window saved.
 
-**Tests:** (Work in progress: the 39 new pictures are still rendering and are not in this commit. Full run pending.) Existing tests were changed only where navigation changed: during a workout they tap the arrow before a tab, and two keyboard checks look at the workout header instead of the hidden tabs. The checks on the drawings now call the drawings directly, because the app shows 3D pictures first. The picture check now requires all 62. No check was removed. Screens looked at in Chromium at 320, 375, 390 and 430px without console errors. Text contrast measured: 4.7:1 or better.
+**Tests:** `npm test`, 466 checks passed, 0 failed. Existing tests were changed only where navigation changed: during a workout they tap the arrow before a tab, and two keyboard checks look at the workout header instead of the hidden tabs. The checks on the drawings now call the drawings directly, because the app shows 3D pictures first. The picture check now requires all 62. No check was removed. All five tabs, an exercise page and an open workout looked at in Chromium at 320, 375, 390 and 430px: no console errors, no missing files, no sideways scrolling. Every 3D exercise was looked at at both ends of the rep, and the 39 new ones frame by frame. Text contrast measured: 4.7:1 or better.
 
 **Limits**
 - Stage 4 stays open until the owner agrees with the look.
 - Not tested: Safari on a real iPhone, a real account, real coach replies.
 - Exercise form has not been checked by a coach.
+- `pics/` grew from about 6 to 15 MB. The app loads a movement only when its exercise page is opened.
 
 ## 2026-12-24: OPTIMAL on Netlify
 
