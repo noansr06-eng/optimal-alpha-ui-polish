@@ -4,6 +4,31 @@ One entry per completed task, newest first. Where the project stands now is in [
 
 Entries before 2026-12-24 were written afterwards from the commits, the project documents and the GitHub Actions logs.
 
+## 2026-12-24: OPTIMAL on Netlify
+
+No app file changed. The app looks and works as before.
+
+**Added**
+- A second hosted copy on Netlify, project `optimal-workout`: https://optimal-workout.netlify.app. Netlify made it private, so it asks for a login to the owner's Netlify team.
+- `netlify.toml`: what Netlify publishes, and three standard security headers.
+
+**Improved**
+- `README.md` says how the two hosted copies differ and how to update the Netlify one. The briefs mention it.
+
+**Fixed:** nothing.
+
+**Files:** `netlify.toml` (new), `.gitignore`, `README.md`, `CHANGELOG.md`, `DEVELOPMENT_STATUS.md`, `docs/BRIEF.md`, `docs/CHATGPT-BRIEF.md`.
+
+**How it works:** Netlify copies `index.html`, `styles.css`, the root `.js` files, `fonts/` and `pics/` to `dist/` and publishes only that folder. Nothing is compiled. The files were uploaded once by hand; the project is not connected to GitHub.
+
+**Tests:** `npm test`, 405 checks passed, 0 failed. The `dist/` folder was also opened locally in Chromium at 320, 375, 390 and 430px: all five tabs open, no console errors, no missing files, no sideways scrolling. An open workout survives a reload. The coach says it only runs inside Claude. Netlify reports the deploy as ready and published. The hosted Claude app's code, styles and font have the same checksums as `main`, so it was not published again.
+
+**Limits**
+- On Netlify there is no account sync and no coach. Workouts stay in that browser and are not shared with the copy in Claude.
+- The live Netlify page itself was not opened by the tests, because it is behind the login.
+- Netlify counted 268 new files where `dist/` has 270. Probably it already stored two identical files, but this was not confirmed.
+- A push to GitHub does not update the Netlify copy.
+
 ## 2026-12-24: permanent workflow and project records
 
 No app file changed. The app looks and works as before.

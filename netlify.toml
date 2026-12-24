@@ -1,0 +1,15 @@
+"$schema" = "https://open-api.netlify.com/netlify.schema.json"
+
+# Netlify copy of OPTIMAL: https://optimal-workout.netlify.app
+# Nothing is compiled. The command only copies the app's own files, so that
+# tests, documents and tools are not published.
+[build]
+  command = "rm -rf dist && mkdir dist && cp -R index.html styles.css *.js fonts pics dist/"
+  publish = "dist"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "DENY"
+    Referrer-Policy = "strict-origin-when-cross-origin"

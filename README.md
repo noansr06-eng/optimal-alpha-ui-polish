@@ -24,6 +24,7 @@ A mobile workout tracker and AI strength coach. Plain HTML, CSS and JavaScript, 
 | `docs/direction/` | The design direction the app now follows: sources, reasons, mockups |
 | `docs/CHATGPT-BRIEF.md` | Short brief for a reviewer without other context |
 | `tools/render3d/` | The 3D exercise scenes as code (Blender). Not needed to run the app |
+| `netlify.toml` | What Netlify publishes. Not needed to run the app |
 | `tests/` | Browser tests with a simulated account and scripted coach replies |
 
 The app is hosted as a claude.ai artifact, which provides the account storage and the coach. Pushing here does not update the hosted app.
@@ -41,6 +42,12 @@ python3 -m http.server 8000     # then open http://localhost:8000
 Outside Claude, workouts are saved in that browser only, and the coach and account sync are off. This is a web app, not an iPhone installation package.
 
 To update the hosted app, publish `index.html`, `styles.css`, `fonts/`, `pics/` and the `.js` files in this folder (not `tests/`, `docs/`, `preview/` or `package.json`) to the OPTIMAL artifact. It uses the `db`, `sample` and `user` capabilities.
+
+### Netlify copy
+
+https://optimal-workout.netlify.app is a second copy of the same files, in the Netlify project `optimal-workout`. It is private and asks for a login to the owner's Netlify team. It runs outside Claude, so the coach and account sync are off, and its workouts are separate from those in the Claude app.
+
+It is not connected to GitHub, so a push does not update it. To update it, deploy this folder to that project (`netlify deploy --prod --build` with the Netlify CLI, or ask Claude with the Netlify connector). `netlify.toml` copies only the app's files to `dist/`.
 
 ## Saving status
 

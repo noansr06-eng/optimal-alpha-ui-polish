@@ -8,7 +8,7 @@ The whole app has a new look: green for training and pictures, pale chalk for re
 
 ## What it is
 
-OPTIMAL is a mobile workout tracker with an AI strength coach. Plain HTML, CSS and JavaScript: no framework, no build step, no runtime dependencies. It is hosted as a claude.ai artifact named OPTIMAL, which provides account storage (`db`), the coach (`sample`) and the signed-in person (`user`). Outside Claude it saves in that browser only and the coach is off. There is no installable iPhone app.
+OPTIMAL is a mobile workout tracker with an AI strength coach. Plain HTML, CSS and JavaScript: no framework, no build step, no runtime dependencies. It is hosted as a claude.ai artifact named OPTIMAL, which provides account storage (`db`), the coach (`sample`) and the signed-in person (`user`). Outside Claude it saves in that browser only and the coach is off. A second copy is on Netlify (https://optimal-workout.netlify.app, private, no coach or sync, updated by hand). There is no installable iPhone app.
 
 - Code: `noansr06-eng/optimal-alpha-ui-polish`, branch `main`. It contains Stages 1 to 5.
 - Read first: `DEVELOPMENT_STATUS.md` (where it stands), `CHANGELOG.md` (what changed), `README.md` (files, stored data, tests), `docs/DESIGN.md` (design system), `docs/STAGE-3-REVIEW-BRIEF.md` (number entry, sync, readiness, plan checks).

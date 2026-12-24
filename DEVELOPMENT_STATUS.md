@@ -7,10 +7,11 @@ Where the project stands now. What happened, and when, is in [CHANGELOG.md](CHAN
 | Stage | 5, premium design. Built, tested and in the app. **Waiting for the owner's verdict**, so Stage 6 has not started |
 | Version | 0.5.0 |
 | Last app change | `69c5c75`, 2026-12-23 |
-| Last task | Permanent workflow and project records, 2026-12-24. No app file changed |
+| Last task | OPTIMAL put on Netlify, 2026-12-24. No app file changed |
 | Source of truth | https://github.com/noansr06-eng/optimal-alpha-ui-polish, branch `main` |
 | Hosted app | https://claude.ai/artifact/9CbWcM83Tc9cEnE9VkzBEm. Private: only the owner can open it |
 | Hosted app matches `main` | Yes. Code, styles and font compared by checksum on 2026-12-24 |
+| Netlify copy | https://optimal-workout.netlify.app. Private: needs a login to the owner's Netlify team. No coach or account sync. Updated by hand, last on 2026-12-24 with the same app files as `main` |
 | Tests | 405 checks passed, 0 failed, on 2026-12-24 |
 
 ## Stages
@@ -33,6 +34,7 @@ Where the project stands now. What happened, and when, is in [CHANGELOG.md](CHAN
 
 - Safari on a real iPhone: notch, keyboard over number fields, animation, timer sound.
 - A real Claude account and real coach replies. The tests simulate both.
+- The live Netlify page behind its login. The same files were tested locally.
 - Exercise instructions and pictures have not been reviewed by a certified coach.
 
 ## Known issues
@@ -41,6 +43,7 @@ Where the project stands now. What happened, and when, is in [CHANGELOG.md](CHAN
 - Splits, favorites, settings and check-ins changed on two offline devices: the latest change wins. Only finished workouts are combined.
 - Two tabs open on one device share storage and can overwrite each other.
 - If an account write never answers, later writes wait behind it. The status changes to "Waiting to sync".
+- The Netlify copy does not update when `main` does, and its workouts are separate from those in the Claude app.
 - 3D pictures need a connection the first time. Without one, the drawing is shown.
 
 ## Decisions to keep
