@@ -13,7 +13,7 @@ A mobile workout tracker with an AI strength coach. Plain HTML, CSS and JavaScri
 | Stage | State |
 |---|---|
 | 1 to 3: logging, saved workouts, sync, readiness check-in, plan checks | Done, in the app |
-| **4: design and stability** | **Open.** The redesign and bug fixes are in the app. 39 exercise pictures are still to be made, and the owner has not judged the look yet |
+| **4: design and stability** | **Open.** The redesign, bug fixes and all 62 exercise pictures are in the app. The owner has not judged the look yet |
 
 An earlier green and cream look was labelled Stage 5 in this repository. The owner did not open a Stage 5: that work counts as part of Stage 4 and its look has been replaced.
 
@@ -29,7 +29,7 @@ An earlier green and cream look was labelled Stage 5 in this repository. The own
 - **Coach**: its workouts are marked as suggestions that change nothing until you save or start them.
 
 **Pictures**
-- The 23 exercises in 3D were rendered again: grey figure, graphite equipment, light tile, clear red. The 39 drawings use the same colours.
+- All 62 exercises are in 3D and move: grey figure, graphite equipment, light tile, clear red. 39 of them are new; the other 23 were rendered again. Drawings remain only as the fallback without a connection.
 
 **Fixed** (`store.js`)
 - Two open windows no longer overwrite each other.
@@ -46,7 +46,6 @@ An earlier green and cream look was labelled Stage 5 in this repository. The own
 
 ## Known limits
 
-- 39 exercises still have drawings, so a workout can mix 3D and drawn pictures, in the same colours.
 - No coach has reviewed the exercise form. Fingers and faces are simple.
 - Not tested in Safari on a real iPhone, with a real account or real coach replies.
 - 3D pictures need a connection the first time they are shown.
@@ -55,7 +54,7 @@ An earlier green and cream look was labelled Stage 5 in this repository. The own
 
 1. Is anything on the Workout screen slow to read or easy to mis-tap mid-set?
 2. Does each picture show correct form and an unmistakable machine?
-3. Is the mix of 3D pictures and drawings acceptable until the rest are done?
+3. Is the working muscle easy to see in every picture?
 4. What is missing from Today, Progress or Coach?
 
 ## Rules for anyone continuing

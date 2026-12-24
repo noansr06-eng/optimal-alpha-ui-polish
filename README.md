@@ -11,7 +11,7 @@ A mobile workout tracker and AI strength coach. Plain HTML, CSS and JavaScript, 
 | `pics/` | 3D exercise pictures, movement frames and the muscle map |
 | `data.js` | Exercise library, starter splits, sample history |
 | `guides.js` | Setup, steps and key cue for each library exercise |
-| `art.js` | Picks the picture for each exercise, plays the movement, draws the exercises without a 3D picture |
+| `art.js` | Picks the picture for each exercise, plays the movement, draws the exercise when the 3D picture cannot load |
 | `engine.js` | Reading typed numbers (`readEntry`, `ENTRY_MAX`), records, volume, 1RM estimates, progression suggestions, combining two copies of a workout |
 | `plans.js` | Daily readiness check-in and its suggestions, plan limits and checks (`PLAN_LIMITS`, `PLAN_RULES`) |
 | `store.js` | Saves on the device, then syncs to the person's Claude account. Each device writes only its own open workout; two finished copies of one workout are combined. `Store.phase()` says where the data is |

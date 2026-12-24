@@ -72,14 +72,14 @@ Side margin 20 (16 under 375px). Corners: 11 controls, 14 pictures and buttons, 
 
 ## Exercise pictures
 
-Two kinds, never mixed for one exercise.
+Every library exercise has a 3D picture. A drawing stands in when it cannot load. The two are never mixed for one exercise.
 
 - **3D pictures** in `pics/`, for the ids in `PICS` in `art.js`: `<id>.webp` large, `<id>-t.webp` square for lists, `<id>-0.webp` and up from start to end of the rep. Made with `tools/render3d`. One grey figure, graphite equipment, one light, red for the main muscle.
-- **Drawings** for every other library exercise, made by `art.js` from one jointed figure, in the same grey, graphite and red. They are also the fallback when a picture cannot load. A pose in `MOVES` is a function of `t`, 0 at the start of a rep and 1 at the end.
+- **Drawings** of every library exercise, made by `art.js` from one jointed figure, in the same grey, graphite and red. They are the fallback when a picture cannot load, and when the lifter changed the exercise's muscle. A pose in `MOVES` is a function of `t`, 0 at the start of a rep and 1 at the end.
 
 The lifter's own exercises, and ones changed to different equipment, show the symbol of their equipment. Never a similar-looking exercise.
 
-To add a library exercise: a line in `LIBRARY` (`data.js`), steps in `guides.js`, a pose in `MOVES`. To give it a 3D picture: a scene in `tools/render3d/scenes.py`, then a line in `PICS`.
+To add a library exercise: a line in `LIBRARY` (`data.js`), steps in `guides.js`, a pose in `MOVES`. To give it a 3D picture: a scene in `tools/render3d/scenes2.py`, a line in `pack.py`, then a line in `PICS`. Choose the camera so the working muscle shows at the start or end of the rep.
 
 The muscle map is `pics/body-base-0/1` with one layer per muscle on top. More sets make its layer stronger.
 

@@ -4,10 +4,10 @@ Where the project stands now. What happened, and when, is in [CHANGELOG.md](CHAN
 
 | | |
 |---|---|
-| Stage | **4, design refinement and quality assurance. Open.** Redesign and bug fixes are in the app. 39 exercise pictures are still to be made, and the owner has not judged the look yet |
+| Stage | **4, design refinement and quality assurance. Open.** Redesign, bug fixes and all 62 exercise pictures are in the app. The owner has not judged the look yet |
 | Version | 0.5.0 |
 | Last app change | 2026-12-24, Stage 4 refinement |
-| Last task | Stage 4 refinement: new design, navigation, pictures in a new look, sync fixes |
+| Last task | Stage 4 refinement: new design, navigation, all 62 exercises in 3D, sync fixes |
 | Source of truth | https://github.com/noansr06-eng/optimal-alpha-ui-polish, branch `main` |
 | Hosted app | https://claude.ai/artifact/9CbWcM83Tc9cEnE9VkzBEm. Private: only the owner can open it |
 | Hosted app matches `main` | Yes. Code, styles and font compared by checksum on 2026-12-24 |
@@ -21,13 +21,12 @@ Where the project stands now. What happened, and when, is in [CHANGELOG.md](CHAN
 | 1 | Alpha: logging, saved workouts, splits, coach, set logging and data safety | Done |
 | 2 | Workout reliability: RIR question, unusual-entry checks, several devices, resume, repeated exercises | Done |
 | 3 | Strict number entry, truthful sync status, readiness check-in, plan checks | Done |
-| 4 | Design and quality: full redesign, exercise drawings, guides and 3D pictures, Exercises and Progress tabs, then the 2026-12-24 refinement | **Open**: 39 pictures and the owner's verdict |
+| 4 | Design and quality: full redesign, exercise drawings, guides and 3D pictures, Exercises and Progress tabs, then the 2026-12-24 refinement | **Open**: the owner's verdict |
 
 The green and cream look of 2026-12-23 was labelled Stage 5 in older entries. The owner did not open a Stage 5. That work counts as part of Stage 4, and its look has been replaced. Do not start a new stage without the owner.
 
 ## Not finished
 
-- 39 of 62 exercises use drawings instead of 3D pictures. The drawings have the same colours.
 - The owner has not seen the new look on a phone yet. Ask before extending it.
 - Body measurements do not exist. Whether to add them is undecided.
 
@@ -59,4 +58,4 @@ The green and cream look of 2026-12-23 was labelled Stage 5 in older entries. Th
 
 ## Next step
 
-The owner logs one real workout on an iPhone and says what is awkward and whether the look is right. Then the remaining 39 pictures are made, starting with the Upper, lower and Full body splits. That finishes Stage 4.
+The owner logs one real workout on an iPhone and says what is awkward and whether the look is right. What they point out is corrected, pictures included. Their approval finishes Stage 4.

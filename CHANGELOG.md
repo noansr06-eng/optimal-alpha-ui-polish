@@ -4,7 +4,7 @@ One entry per completed task, newest first. Where the project stands now is in [
 
 Entries before 2026-12-24 were written afterwards from the commits, the project documents and the GitHub Actions logs.
 
-## 2026-12-24: Stage 4 refinement: new design, navigation and sync fixes
+## 2026-12-24: Stage 4 refinement: new design, navigation, all exercises in 3D, sync fixes
 
 The owner asked for Hevy's easy navigation with the finish of Apple Health, as an own identity, in a palette of espresso, taupe, mist, slate and steel with black. This is Stage 4. Older entries call the green and cream look Stage 5; the owner did not open that stage, and this replaces its look.
 
@@ -13,6 +13,7 @@ The owner asked for Hevy's easy navigation with the finish of Apple Health, as a
 - Workout bar above the tabs on every other tab: name, sets done or rest left, time. One tap returns to the workout.
 - Progress starts with this week in one sentence, compared with the week before.
 - Workouts from the coach are marked as suggestions that change nothing until they are saved or started.
+- Moving 3D pictures for the 39 exercises that had only drawings. All 62 library exercises now have one, each on its own equipment.
 - `tests/stage4.js`, 60 checks.
 
 **Improved**
@@ -20,7 +21,7 @@ The owner asked for Hevy's easy navigation with the finish of Apple Health, as a
 - Today: the workout, its picture and Start come first, and Start is in view on short phones. Sets by muscle are now only on Progress, where they were already shown.
 - Exercises: rows grouped by muscle instead of large tiles in two columns.
 - Workout: the reps-left question and rest timer share one tray. While all is well, sync status is a dot; words return when something needs attention.
-- All 23 exercises in 3D and the muscle map rendered again: grey figure, graphite machines, clear red. The 39 drawings use the same colours.
+- The 23 existing 3D exercises and the muscle map rendered again in one look with the new ones: grey figure, graphite machines, clear red. Drawings use the same colours and remain as the fallback.
 - Movement only marks a change: tab, sheet, logged set, press. It stops with reduced motion.
 
 **Fixed**
@@ -30,14 +31,14 @@ The owner asked for Hevy's easy navigation with the finish of Apple Health, as a
 - Splits, favorites, settings, saved workouts, own exercises and check-ins changed on two offline devices: the last one won and the other changes were lost. They are now combined.
 - Typing in a set whose workout was just finished in another window caused a script error.
 
-**Files:** `styles.css`, `app.js`, `progress.js`, `store.js`, `index.html`, `pics/` (all), `tools/render3d/look.py` and its README, `tests/stage4.js` (new), `tests/lib.js`, `tests/run.js`, `tests/test.js`, `tests/safety.js`, `tests/stage3.js`, `tests/audit.js`, `preview/`, and the project documents.
+**Files:** `styles.css`, `app.js`, `progress.js`, `store.js`, `art.js`, `index.html`, `pics/` (all), `tools/render3d/` (`scenes2.py`, `batch.py` and `draft.py` new; `look.py`, `pack.py`, README), `tests/stage4.js` (new), `tests/lib.js`, `tests/run.js`, `tests/test.js`, `tests/safety.js`, `tests/stage3.js`, `tests/audit.js`, `preview/`, and the project documents.
 
 **How it works:** Every colour and size is a token at the top of `styles.css`. `render()` marks the page as `training` (workout on screen) or `live` (workout open, other tab), and the styles follow. In `store.js`, the first unsent change to a record keeps the version it started from in `base`, saved on the device. When the account holds something newer, `merge3` compares both with that version and keeps the changes of both. The same field changed twice: newest wins. Stored fields are unchanged; `base` is a new, optional part of the storage on the device, and is not sent to the account. `absorb` reads what another window saved.
 
-**Tests:** (Full run pending until the new pictures are in.) Existing tests were changed only where navigation changed: during a workout they tap the arrow before a tab, and two keyboard checks look at the workout header instead of the hidden tabs. No check was removed. Screens looked at in Chromium at 320, 375, 390 and 430px without console errors. Text contrast measured: 4.7:1 or better.
+**Tests:** (Work in progress: the 39 new pictures are still rendering and are not in this commit. Full run pending.) Existing tests were changed only where navigation changed: during a workout they tap the arrow before a tab, and two keyboard checks look at the workout header instead of the hidden tabs. The checks on the drawings now call the drawings directly, because the app shows 3D pictures first. The picture check now requires all 62. No check was removed. Screens looked at in Chromium at 320, 375, 390 and 430px without console errors. Text contrast measured: 4.7:1 or better.
 
 **Limits**
-- 39 of 62 exercises still have drawings. Stage 4 stays open until they are made and the owner agrees with the look.
+- Stage 4 stays open until the owner agrees with the look.
 - Not tested: Safari on a real iPhone, a real account, real coach replies.
 - Exercise form has not been checked by a coach.
 

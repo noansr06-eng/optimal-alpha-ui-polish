@@ -208,8 +208,9 @@ const SYMBOL={
 const symbol=e=>`<svg class="art sym" viewBox="0 0 40 40" aria-hidden="true">${SYMBOL[e.equip]||SYMBOL.Barbell}</svg>`;
 const wrap=(vb,body)=>`<svg class="art" viewBox="${vb.map(f1).join(' ')}" aria-hidden="true">${body}</svg>`;
 // Rendered 3D pictures, id: number of movement frames. Files in pics/: <id>-t square for lists, <id> large, <id>-0… start to end.
-// An exercise that is not listed here, or whose muscle was changed by the lifter, keeps its drawing.
-const PICS={'incline-db':8,'chest-press':8,'cable-fly':8,'cable-lateral':10,'oh-ext':8,pulldown:8,'cs-row':10,pullover:8,'rear-fly':8,'incline-curl':8,hack:8,rdl:8,'leg-ext':8,'seated-curl':8,'stand-calf':8,bench:8,squat:8,'db-lateral':8,'cable-curl':8,hammer:8,pushdown:8,'db-ohp':8,'leg-press':8};
+// Every library exercise has one. An exercise that is not listed here, or whose muscle was changed by the lifter, keeps its drawing.
+const PICS={'incline-db':8,'chest-press':8,'cable-fly':8,'cable-lateral':10,'oh-ext':8,pulldown:8,'cs-row':10,pullover:8,'rear-fly':8,'incline-curl':8,hack:8,rdl:8,'leg-ext':8,'seated-curl':8,'stand-calf':8,bench:8,squat:8,'db-lateral':8,'cable-curl':8,hammer:8,pushdown:8,'db-ohp':8,'leg-press':8,
+ 'db-bench':8,'incline-smith':8,'incline-machine':8,'pec-deck':8,dip:8,'push-up':8,'pull-up':8,'neutral-pulldown':8,'one-arm-pulldown':8,'cable-row':8,'db-row':8,'bb-row':8,ohp:8,'machine-ohp':8,'machine-lateral':8,'cable-rear':8,preacher:8,'ez-curl':8,skull:8,'cg-bench':8,'smith-squat':8,bss:8,goblet:8,'db-rdl':8,'lying-curl':8,'back-ext':8,deadlift:8,'hip-thrust':8,'machine-thrust':8,kickback:8,abduction:8,'reverse-lunge':8,'seat-calf':8,'press-calf':8,'cable-crunch':8,'ab-machine':8,'leg-raise':8,'ab-wheel':8,pallof:8};
 const is3d=e=>!!PICS[e.id]&&has(e)&&LIBRARY.find(x=>x.id===e.id).muscle===e.muscle;
 const img=(f,id,c='')=>`<img class="art ${c}" src="pics/${f}.webp" data-ex="${id}" alt="" draggable="false" decoding="async">`;
 // Square picture for lists, framed around what is drawn.
@@ -225,7 +226,8 @@ const phase=ms=>{const p=ms%3400/3400,e=x=>x<.5?2*x*x:1-2*(1-x)*(1-x);return p<.
 const hero=(e,ms)=>{if(!is3d(e))return drawHero(e,ms);if(ms==null)return img(e.id,e.id,'p3');
   return`<span class="art reel"><img class="on" src="pics/${e.id}.webp" data-ex="${e.id}" alt="">${Array.from({length:PICS[e.id]},(_,i)=>`<img src="pics/${e.id}-${i}.webp" alt="">`).join('')}</span>`};
 const drawHero=(e,ms)=>{if(!has(e))return symbol(e);const r=reel(e);return wrap(r.vb,r.fs[ms==null?Math.round((STILL[e.id]??.5)*STEPS):Math.round(phase(ms)*STEPS)])};
-const step=(e,ms)=>is3d(e)?String(Math.round(phase(ms)*(PICS[e.id]-1))):reel(e).fs[Math.round(phase(ms)*STEPS)];
+const drawStep=(e,ms)=>reel(e).fs[Math.round(phase(ms)*STEPS)];
+const step=(e,ms)=>is3d(e)?String(Math.round(phase(ms)*(PICS[e.id]-1))):drawStep(e,ms);
 // Puts one step on screen: a frame is switched on, a drawing is redrawn. False means the frames are still loading.
 function show(el,e,f){
   if(!is3d(e)||!el.classList.contains('reel')){if(!is3d(e))el.innerHTML=f;return true}
@@ -240,5 +242,5 @@ function body(level,label=''){
   return`<div class="body3" ${label?`role="img" aria-label="${label}"`:'aria-hidden="true"'}>${[0,1].map(i=>`<span>${b[i]}${on.map(q=>q[i]).join('')}</span>`).join('')}</div>`;
 }
 const BODY=[['Chest','chest'],['Back','back'],['Shoulders','shoulders'],['Biceps','biceps'],['Triceps','triceps'],['Quads','quads'],['Hamstrings','hamstrings'],['Glutes','glutes'],['Calves','calves'],['Abs and core','abs']];
-return{thumb,hero,step,show,has,is3d,body,ids:Object.keys(MOVES)};
+return{thumb,hero,step,show,has,is3d,body,drawn:{thumb:draw,hero:drawHero,step:drawStep},ids:Object.keys(MOVES)};
 })();

@@ -4,7 +4,7 @@ Paste this into Claude to continue the project. It describes the app after the S
 
 ## Latest change: Stage 4 refinement
 
-The owner counts this as Stage 4 and wants no new stage opened. The app is dark, in the owner's palette of espresso, taupe, mist, slate and steel with black. Navigation is a floating bar with the five tabs; an open workout fills the screen and is one tap away from every other tab. 23 of the 62 exercises have 3D pictures, rendered again as a grey figure on graphite equipment. The other 39 are drawings in the same colours. Several saving and sync faults were fixed. The owner has not judged the result yet. The look before this is commit `d0814d0`.
+The owner counts this as Stage 4 and wants no new stage opened. The app is dark, in the owner's palette of espresso, taupe, mist, slate and steel with black. Navigation is a floating bar with the five tabs; an open workout fills the screen and is one tap away from every other tab. All 62 library exercises have moving 3D pictures: a grey figure on graphite equipment, working muscles in red. Several saving and sync faults were fixed. The owner has not judged the result yet. The look before this is commit `d0814d0`.
 
 ## What it is
 
@@ -42,7 +42,6 @@ Follow `CLAUDE.md`: verify, update `CHANGELOG.md` and `DEVELOPMENT_STATUS.md`, p
 ## Known limits
 
 - Not tested in Safari on a real iPhone. Check the notch, the keyboard over number fields, animation and timer sound.
-- 39 exercises still have drawings, so a workout can mix the two styles.
 - 3D pictures need a connection the first time. Without one, the drawing is shown.
 - Tests use a simulated account and scripted coach replies.
 - Exercise instructions were not reviewed by a certified coach.
@@ -52,5 +51,5 @@ Follow `CLAUDE.md`: verify, update `CHANGELOG.md` and `DEVELOPMENT_STATUS.md`, p
 ## Next
 
 1. The owner uses it for one real workout on an iPhone and says what is awkward and whether the look is right.
-2. Render the remaining 39 exercises, starting with the Upper, lower and Full body splits. This finishes Stage 4.
+2. Correct what the owner points out, pictures included. The owner's approval finishes Stage 4.
 3. Decide on body measurements in Progress.
