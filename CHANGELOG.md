@@ -4,6 +4,36 @@ One entry per completed task, newest first. Where the project stands now is in [
 
 Entries before 2026-12-24 were written afterwards from the commits, the project documents and the GitHub Actions logs.
 
+## 2026-12-24: The app as one file
+
+The owner's downloads of the hosted app showed up as pictures, so it could not be tested in ChatGPT. Likely cause: the app was 222 separate files, 208 of them pictures.
+
+**Added**
+- `tools/single.js` (`npm run single`) puts styles, font, scripts and pictures into one HTML file. The hosted app is now that one file.
+- A light copy for tools with a small upload limit: 2 MB, with small exercise pictures that do not move.
+- A message for previews that cannot run the app, such as a phone's file preview: open it in a browser.
+- `tests/single.js`, 40 checks, and `npm run test:single`, which runs every browser test on the one-file app.
+
+**Improved**
+- Exercise pictures take 8 instead of 12 MB. Same sizes, more compression, compared side by side.
+
+**Fixed**
+- The hosted app is no longer a folder of mostly pictures, but one file that opens as the app.
+
+**Files:** new `tools/single.js`, `tests/single.js`. Changed `art.js`, `pics/`, `package.json`, `tests/`, `tools/render3d/pack.py`, `CLAUDE.md` and documents.
+
+**How it works:** the code comes first in the file (under 0.6 MB) and the pictures last, so the app can be used while they arrive. `art.js` asks `PACK` for each picture when it exists, and uses `pics/` otherwise. The source stays separate files.
+
+**Tests**
+- `npm test`: 507 checks passed, 0 failed. `npm run test:single`: 445 passed, 0 failed.
+- First run failed (69 checks): a new helper in `art.js` had a name that was already used. Renamed.
+- Both files opened alone from disk: all five tabs, exercise page, a logged set kept after reopening, no errors.
+
+**Limits**
+- Not tested: what ChatGPT accepts or can run, the download button of the Claude app, a real iPhone.
+- The hosted app is now loaded whole, 11 MB, where pictures used to load one by one. The code still comes first.
+- Outside Claude there is no coach or account sync.
+
 ## 2026-12-24: Design document wording, after an Impeccable check
 
 No app file changed. The owner asked for `/impeccable doctor`, a check of the design documentation.

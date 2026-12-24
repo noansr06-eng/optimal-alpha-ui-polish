@@ -212,7 +212,9 @@ const wrap=(vb,body)=>`<svg class="art" viewBox="${vb.map(f1).join(' ')}" aria-h
 const PICS={'incline-db':8,'chest-press':8,'cable-fly':8,'cable-lateral':10,'oh-ext':8,pulldown:8,'cs-row':10,pullover:8,'rear-fly':8,'incline-curl':8,hack:8,rdl:8,'leg-ext':8,'seated-curl':8,'stand-calf':8,bench:8,squat:8,'db-lateral':8,'cable-curl':8,hammer:8,pushdown:8,'db-ohp':8,'leg-press':8,
  'db-bench':8,'incline-smith':8,'incline-machine':8,'pec-deck':8,dip:8,'push-up':8,'pull-up':8,'neutral-pulldown':8,'one-arm-pulldown':8,'cable-row':8,'db-row':8,'bb-row':8,ohp:8,'machine-ohp':8,'machine-lateral':8,'cable-rear':8,preacher:8,'ez-curl':8,skull:8,'cg-bench':8,'smith-squat':8,bss:8,goblet:8,'db-rdl':8,'lying-curl':8,'back-ext':8,deadlift:8,'hip-thrust':8,'machine-thrust':8,kickback:8,abduction:8,'reverse-lunge':8,'seat-calf':8,'press-calf':8,'cable-crunch':8,'ab-machine':8,'leg-raise':8,'ab-wheel':8,pallof:8};
 const is3d=e=>!!PICS[e.id]&&has(e)&&LIBRARY.find(x=>x.id===e.id).muscle===e.muscle;
-const img=(f,id,c='')=>`<img class="art ${c}" src="pics/${f}.webp" data-ex="${id}" alt="" draggable="false" decoding="async">`;
+// In the one-file build (tools/single.js) the pictures are inside the page, and PACK knows where.
+const pic=n=>window.PACK?PACK.at(n):`src="pics/${n}.webp"`;
+const img=(f,id,c='')=>`<img class="art ${c}" ${pic(f)} data-ex="${id}" alt="" draggable="false" decoding="async">`;
 // Square picture for lists, framed around what is drawn.
 const thumb=e=>is3d(e)?img(e.id+'-t',e.id,'p3'):draw(e);
 const draw=e=>has(e)?keep(key(e),()=>{const body=frameOf(e,STILL[e.id]??.5),[a,b,c,d]=box,s=Math.max(c-a,d-b)+12;return wrap([(a+c)/2-s/2,(b+d)/2-s/2,s,s],body)}):symbol(e);
@@ -224,7 +226,7 @@ const reel=e=>keep('r'+key(e),()=>{let b=[999,999,-999,-999];const fs=Array.from
 const phase=ms=>{const p=ms%3400/3400,e=x=>x<.5?2*x*x:1-2*(1-x)*(1-x);return p<.32?e(p/.32):p<.42?1:p<.9?1-e((p-.42)/.48):0};
 // A 3D exercise shows its large still until its film has arrived, then plays that on the canvas.
 const hero=(e,ms)=>{if(!is3d(e))return drawHero(e,ms);if(ms==null)return img(e.id,e.id,'p3');
-  return`<span class="art reel"><img class="on" src="pics/${e.id}.webp" data-ex="${e.id}" alt=""><canvas></canvas><img class="film" src="pics/${e.id}-m.webp" alt=""></span>`};
+  return`<span class="art reel"><img class="on" ${pic(e.id)} data-ex="${e.id}" alt=""><canvas></canvas><img class="film" ${pic(e.id+'-m')} alt=""></span>`};
 const drawHero=(e,ms)=>{if(!has(e))return symbol(e);const r=reel(e);return wrap(r.vb,r.fs[ms==null?Math.round((STILL[e.id]??.5)*STEPS):Math.round(phase(ms)*STEPS)])};
 const drawStep=(e,ms)=>reel(e).fs[Math.round(phase(ms)*STEPS)];
 const step=(e,ms)=>is3d(e)?String(Math.round(phase(ms)*(PICS[e.id]-1))):drawStep(e,ms);
@@ -239,7 +241,7 @@ function show(el,e,f){
 document.addEventListener('error',x=>{const t=x.target,id=t.dataset?.ex;if(t.tagName!=='IMG'||!id)return;const e=EX(id),big=t.closest('.demo,.fig,.empty');(t.closest('.reel')||t).outerHTML=big?drawHero(e):draw(e)},true);
 // Front and back of the body. level(muscle) gives 0 to 1: how strongly it is marked.
 function body(level,label=''){
-  const f=(m,v)=>[0,1].map(i=>`<img src="pics/body-${m}-${i}.webp" alt="" ${v?`style="opacity:${f1(v)}"`:''}>`),b=f('base'),on=BODY.map(([m,k])=>[level(m)||0,k]).filter(q=>q[0]>0).map(([v,k])=>f(k,Math.min(1,Math.max(.3,v))));
+  const f=(m,v)=>[0,1].map(i=>`<img ${pic(`body-${m}-${i}`)} alt="" ${v?`style="opacity:${f1(v)}"`:''}>`),b=f('base'),on=BODY.map(([m,k])=>[level(m)||0,k]).filter(q=>q[0]>0).map(([v,k])=>f(k,Math.min(1,Math.max(.3,v))));
   return`<div class="body3" ${label?`role="img" aria-label="${label}"`:'aria-hidden="true"'}>${[0,1].map(i=>`<span>${b[i]}${on.map(q=>q[i]).join('')}</span>`).join('')}</div>`;
 }
 const BODY=[['Chest','chest'],['Back','back'],['Shoulders','shoulders'],['Biceps','biceps'],['Triceps','triceps'],['Quads','quads'],['Hamstrings','hamstrings'],['Glutes','glutes'],['Calves','calves'],['Abs and core','abs']];

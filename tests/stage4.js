@@ -1,6 +1,6 @@
 // Stage 4 refinement: navigation during a workout, nothing covering the Log button, two windows, a write that never
 // answers, and changes to splits and settings made on two offline devices. Usage: node tests/stage4.js nav|cover|windows|stuck|parts|merge
-const {launch,tab}=require('./lib');const N=require('path').join(__dirname,'..');let ok=0,bad=0;const T=(n,c,x='')=>{c?ok++:bad++;console.log((c?'pass ':'FAIL ')+n,c?'':x)};
+const {launch,tab}=require('./lib');const N=require('./lib').dir;let ok=0,bad=0;const T=(n,c,x='')=>{c?ok++:bad++;console.log((c?'pass ':'FAIL ')+n,c?'':x)};
 const V=(p,id)=>p.evaluate(i=>Store.docs[i]?.v??null,id),wait=(p,ms=300)=>p.waitForTimeout(ms),vis=(p,q)=>p.locator(q).first().isVisible();
 const S=[];const L=async o=>{const s=await launch(N,o);s.p.setDefaultTimeout(8000);S.push(s);return s};
 const docs=()=>({profile:{u:1e12,v:{unit:'lb',sound:true,demo:false}},favs:{u:1e12,v:['bench','squat']}});

@@ -1,5 +1,5 @@
 // Logging safety: RIR prompt, unusual entries, unlogged sets, several devices, deleting. Usage: node tests/safety.js rir|odd|open|devices|upgrade|offline|delete|layout|combine|edits|recover|blocks
-const {launch,tab,still}=require('./lib');const N=require('path').join(__dirname,'..');let ok=0,bad=0;const T=(n,c,x='')=>{c?ok++:bad++;console.log((c?'pass ':'FAIL ')+n,c?'':x)};
+const {launch,tab,still}=require('./lib');const N=require('./lib').dir;let ok=0,bad=0;const T=(n,c,x='')=>{c?ok++:bad++;console.log((c?'pass ':'FAIL ')+n,c?'':x)};
 const V=(p,id)=>p.evaluate(i=>Store.docs[i]?.v??null,id),txt=(p,q)=>p.locator(q).allInnerTexts().then(a=>a.join(' ').replace(/\s+/g,' '));
 const vis=(p,q)=>p.locator(q).first().isVisible(),wait=(p,ms=300)=>p.waitForTimeout(ms),hist=p=>p.evaluate(()=>realWorkouts());
 const fill=async(p,w,r)=>{await p.fill('.focus [data-i=w]',w);await p.fill('.focus [data-i=r]',r)},log=p=>p.click('.focus [data-a=tick]'),set=async(p,w,r)=>{await fill(p,w,r);await log(p)};

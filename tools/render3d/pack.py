@@ -16,13 +16,13 @@ def one(id):
     A=[Image.open(f) for f in st]; F=[Image.open(f) for f in fr if os.path.exists(f)]; B=[bb(i) for i in A+F]; p=.05
     b=(max(0,min(q[0] for q in B)-p),max(0,min(q[1] for q in B)-p*.8),min(1,max(q[2] for q in B)+p),min(1,max(q[3] for q in B)+p))
     def cut(im,size): w,h=im.size; c=im.crop(tuple(round(v) for v in(b[0]*w,b[1]*h,b[2]*w,b[3]*h))); c=feather(c,.045*w); c.thumbnail((size,size),Image.LANCZOS); return c
-    k=cut(A[key],760); k.save(OUT+id+'.webp',quality=84,alpha_quality=88,method=6)
+    k=cut(A[key],760); k.save(OUT+id+'.webp',quality=72,alpha_quality=80,method=6)
     # list picture: a square around the lifter
     g=bb(A[key]); w,h=A[key].size; gx=[g[0]*w,g[1]*h,g[2]*w,g[3]*h]; s=max(gx[2]-gx[0],gx[3]-gx[1])*1.08/z; cx=gx[0]+(gx[2]-gx[0])*fx; cy=gx[1]+(gx[3]-gx[1])*fy
-    sh=feather(A[key],.03*w); t=sh.crop(tuple(round(v) for v in(cx-s/2,cy-s/2,cx+s/2,cy+s/2))).resize((340,340),Image.LANCZOS); t.save(OUT+id+'-t.webp',quality=80,alpha_quality=85,method=6)
+    sh=feather(A[key],.03*w); t=sh.crop(tuple(round(v) for v in(cx-s/2,cy-s/2,cx+s/2,cy+s/2))).resize((340,340),Image.LANCZOS); t.save(OUT+id+'-t.webp',quality=72,alpha_quality=80,method=6)
     if len(F)==len(fr):
         # the whole movement in one file, frames side by side from start to end
-        C=[cut(im,520) for im in F]; w,h=C[0].size; m=Image.new('RGBA',(w*len(C),h)); [m.paste(c,(i*w,0)) for i,c in enumerate(C)]; m.save(OUT+id+'-m.webp',quality=78,alpha_quality=85,method=6)
+        C=[cut(im,520) for im in F]; w,h=C[0].size; m=Image.new('RGBA',(w*len(C),h)); [m.paste(c,(i*w,0)) for i,c in enumerate(C)]; m.save(OUT+id+'-m.webp',quality=62,alpha_quality=75,method=6)
     print(id,'frames' if len(F)==len(fr) else 'stills only')
 def bodies():
     f=lambda n,i:Image.open(R+f'bm/{n}-{i}.png')

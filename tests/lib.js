@@ -1,4 +1,6 @@
 const {chromium}=require('playwright');const http=require('http'),fs=require('fs'),path=require('path');
+// What is tested: the source, or with APP=dist/single the one-file build.
+exports.dir=path.resolve(__dirname,'..',process.env.APP||'.');
 // Fake host: private db kept in memory across reloads, and a scripted "sample" that records what it was sent.
 // peer: another launch's state. Both then use the same account, and each write reaches the other device live.
 // state.slow delays each write, state.refuse(id) rejects single records, __snapErr() in the page ends the listener.

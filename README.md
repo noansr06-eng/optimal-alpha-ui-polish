@@ -41,7 +41,14 @@ python3 -m http.server 8000     # then open http://localhost:8000
 
 Outside Claude, workouts are saved in that browser only, and the coach and account sync are off. This is a web app, not an iPhone installation package.
 
-To update the hosted app, publish `index.html`, `styles.css`, `fonts/`, `pics/` and the `.js` files in this folder (not `tests/`, `docs/`, `preview/` or `package.json`) to the OPTIMAL artifact. It uses the `db`, `sample` and `user` capabilities.
+`npm run single` puts the whole app into one HTML file that needs nothing beside it (`tools/single.js`):
+
+| File | Holds | For |
+|---|---|---|
+| `dist/single/index.html`, 11 MB | Everything | The hosted app, and anyone who wants the app as one download |
+| `dist/light/index.html`, 2 MB | Everything, but exercise pictures are small and do not move | Tools with a small upload limit, such as ChatGPT |
+
+Opened from disk, workouts are saved in that browser, and there is no coach or sync. To update the hosted app, publish `dist/single/index.html` as the only file of the OPTIMAL artifact. It uses the `db`, `sample` and `user` capabilities.
 
 ### Netlify copy
 
@@ -87,6 +94,8 @@ node tests/run.js stage3     # one group; or one part, such as safety:devices
 - `tests/safety.js`: RIR question, unusual entries, unlogged sets, several devices, older saved data, deleting, reopening mid-workout, repeated exercises.
 - `tests/stage3.js`: number entry, saving status and reconnecting, readiness, plan checks, 44 px targets on 320 to 430 px screens, keyboard.
 - `tests/stage4.js`: tabs and the workout bar, nothing covering the Log button, two open windows, a write that never answers, changes made on two offline devices.
+- `tests/single.js`: the one-file builds opened from disk, and over a slow connection.
+- `npm run test:single` runs every browser test on the one-file app instead of the source.
 - `tests/audit.js` (`core`, `input`, `edit`, `more`, `sync`, `scale`): prints how edge cases behave. It reports, and does not pass or fail.
 
 The browser tests use a simulated account and scripted coach replies in Chromium. They do not cover Safari on a real iPhone.

@@ -6,13 +6,13 @@ Where the project stands now. What happened, and when, is in [CHANGELOG.md](CHAN
 |---|---|
 | Stage | **4, design refinement and quality assurance. Open.** Redesign, bug fixes and all 62 exercise pictures are in the app. The owner has not judged the look yet |
 | Version | 0.5.0 |
-| Last app change | 2026-12-24, Stage 4 refinement |
-| Last task | Design document wording after an Impeccable check. No app file changed |
+| Last app change | 2026-12-24, one-file app and lighter pictures |
+| Last task | The app as one HTML file, so that a download opens as the app |
 | Source of truth | https://github.com/noansr06-eng/optimal-alpha-ui-polish, branch `main` |
 | Hosted app | https://claude.ai/artifact/9CbWcM83Tc9cEnE9VkzBEm. Private: only the owner can open it |
-| Hosted app matches `main` | Yes. Code, styles and font compared by checksum on 2026-12-24 |
+| Hosted app matches `main` | Yes. One file, built with `npm run single`, compared by checksum on 2026-12-24 |
 | Netlify copy | https://optimal-workout.netlify.app. No coach or account sync. Updated by hand; **still has the version before this refinement**. Its settings, read on 2026-12-24, ask for a team login only on preview versions, so the main address may be open to anyone who has it. Not confirmed: the page could not be opened from here |
-| Tests | `npm test` on 2026-12-24: 467 checks passed, 0 failed |
+| Tests | `npm test` on 2026-12-24: 507 checks passed, 0 failed. `npm run test:single`: 445 passed, 0 failed |
 
 ## Stages
 
@@ -47,7 +47,7 @@ The green and cream look of 2026-12-23 was labelled Stage 5 in older entries. Th
 
 | Decision | Why |
 |---|---|
-| No framework, build step or runtime dependency | The hosted app is the same files as the repository |
+| No framework, build step or runtime dependency | Anyone can read and change it. The hosted app is the same code put into one file by `tools/single.js`, so a download is the working app |
 | Each device writes only its own open workout | The account has no transactions, so the last write would win |
 | Finished workouts are combined, never overwritten | No logged set may be lost |
 | Unusable numbers are refused, never guessed | A guessed weight corrupts records and suggestions |

@@ -7,6 +7,8 @@
   "scripts": {
     "start": "python3 -m http.server 8000",
     "test": "node tests/run.js",
+    "single": "node tools/single.js && node tools/single.js --light",
+    "test:single": "node tools/single.js && APP=dist/single node tests/run.js --browser",
     "test:unit": "node --test tests/unit.test.js",
     "test:browser": "node tests/run.js --browser",
     "test:setup": "playwright install --with-deps chromium"

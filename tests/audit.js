@@ -1,4 +1,4 @@
-const {launch,tab}=require('./lib');const N=require('path').join(__dirname,'..');const V=(p,id)=>p.evaluate(i=>Store.docs[i]?.v??null,id);
+const {launch,tab}=require('./lib');const N=require('./lib').dir;const V=(p,id)=>p.evaluate(i=>Store.docs[i]?.v??null,id);
 const say=(n,x)=>console.log('- '+n+': '+(typeof x==='string'?x:JSON.stringify(x)));
 const ws=p=>p.evaluate(()=>realWorkouts());
 const fin=async p=>{await p.click('.whead [data-a=finish]');await p.click('[data-a=save]')};

@@ -31,13 +31,13 @@ Never weaken, skip or delete a test to make it pass. For a visual change, also l
 
 ## Finish every task
 
-1. Compare the hosted app's files with the code you started from. If the hosted app has something newer, merge that first.
+1. Compare the hosted app with the code you started from: build that commit with `npm run single` and compare checksums. If the hosted app has something newer, merge that first.
 2. Add an entry at the top of `CHANGELOG.md`: added, improved, fixed, files, how it works, tests with results, limits.
 3. Update `DEVELOPMENT_STATUS.md`: stage, last task, test result, known issues, next step.
 4. Update `docs/BRIEF.md`, `docs/CHATGPT-BRIEF.md`, `docs/DESIGN.md` and `README.md` where they are no longer true.
 5. Commit, push, and bring `main` up to date. The owner wants `main` updated after every finished change. Never force-push it. Confirm the commit on GitHub and check the Tests workflow.
-6. Update the OPTIMAL artifact, https://claude.ai/artifact/9CbWcM83Tc9cEnE9VkzBEm, with `index.html`, `styles.css`, `fonts/`, `pics/` and the root `.js` files only. Keep its address, capabilities (`db`, `sample`, `user`) and stored data. If no app file changed, confirm that the hosted files match `main` instead.
-7. Give the owner a source ZIP and a separate web app ZIP. Neither may contain secrets, `node_modules/` or caches. Neither is an iPhone installation package, so say so.
+6. Update the OPTIMAL artifact, https://claude.ai/artifact/9CbWcM83Tc9cEnE9VkzBEm, with one file only: `dist/single/index.html` from `npm run single`, published as `index.html`. The owner downloads it to test it elsewhere, and separate files arrived as a folder of pictures. Run `npm run test:single` first. Keep its address, capabilities (`db`, `sample`, `user`) and stored data. If no app file changed, confirm that the hosted file matches a build of `main` instead.
+7. Give the owner the app as one HTML file they can open, the light HTML file for ChatGPT, and a source ZIP. None may contain secrets, `node_modules/` or caches. None is an iPhone installation package, so say so.
 8. Post the 10-section report from the workflow in the chat.
 
 This repository is public. Never commit secrets, private details about the owner, or real workout data.
